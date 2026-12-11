@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071326">
+  <meta name="description" content="Mission Paris: scopri le tue prime parole in francese con Élise.">
+  <title>Mission Paris</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="film-grain" aria-hidden="true"></div>
+  <div class="skyline" aria-hidden="true">
+    <span class="building b1"></span><span class="building b2"></span>
+    <span class="building b3"></span><span class="building b4"></span>
+    <span class="building b5"></span><span class="building b6"></span>
+  </div>
+
+  <header class="topbar">
+    <button class="brand" type="button" data-action="home" aria-label="Torna all'inizio">
+      <span class="brand-mark">MP</span>
+      <span><strong>Mission Paris</strong><small>Première aventure</small></span>
+    </button>
+    <div class="top-actions">
+      <div class="score-pill" id="scorePill" hidden>
+        <span aria-hidden="true">✦</span><strong id="scoreValue">0</strong><span>points</span>
+      </div>
+      <button class="icon-button" id="soundButton" type="button" aria-label="Disattiva suoni" aria-pressed="true">
+        <span id="soundIcon" aria-hidden="true">♪</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="screen active" id="screen-home" aria-labelledby="homeTitle">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">Une aventure au cœur de Paris</p>
+        <h1 id="homeTitle"><span>Mission</span> Paris</h1>
+        <p class="hero-subtitle">Scopri le tue prime parole in francese attraverso un viaggio pieno di luci, suoni e piccoli misteri.</p>
+        <button class="primary-button" type="button" data-go="name">
+          <span>Commencer</span><span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <p class="microcopy">Nessuna conoscenza del francese richiesta</p>
+      </div>
+
+      <div class="hero-scene reveal delay-1" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <svg class="eiffel" viewBox="0 0 280 520" role="img" aria-label="Tour Eiffel illuminata">
+          <defs>
+            <linearGradient id="towerGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff5c3"/><stop offset=".42" stop-color="#e8b75b"/><stop offset="1" stop-color="#996629"/>
+            </linearGradient>
+            <filter id="goldGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <g fill="none" stroke="url(#towerGold)" stroke-linecap="round" filter="url(#goldGlow)">
+            <path stroke-width="8" d="M138 28C130 158 104 300 44 480M142 28c8 130 34 272 94 452"/>
+            <path stroke-width="6" d="M94 207h92M67 326h146M38 481h204"/>
+            <path stroke-width="3" d="M84 254h112M56 389h168M119 118h42M132 28h16"/>
+            <path stroke-width="3" d="M139 83l-27 124m28-124 28 124M103 208L69 326m108-118 34 118M81 326l-40 154m158-154 40 154"/>
+            <path stroke-width="3" d="M68 326c41-42 103-42 144 0M44 480c25-86 168-86 192 0"/>
+          </g>
+        </svg>
+        <div class="light-beam beam-one"></div><div class="light-beam beam-two"></div>
+        <div class="seine"></div>
+      </div>
+    </section>
+
+    <section class="screen centered" id="screen-name" aria-labelledby="nameTitle" hidden>
+      <div class="glass-card name-card reveal">
+        <div class="chapter">Avant de partir</div>
+        <div class="elise-portrait small" aria-hidden="true">
+          <div class="portrait-glow"></div>
+          <img src="assets/elise.svg" alt="">
+        </div>
+        <p class="eyebrow">Faisons connaissance</p>
+        <h2 id="nameTitle">Comment tu t’appelles?</h2>
+        <p>Élise vuole preparare il tuo passaporto da esploratore.</p>
+        <form id="nameForm" novalidate>
+          <label for="playerName">Scrivi il tuo nome</label>
+          <div class="input-row">
+            <input id="playerName" name="playerName" type="text" autocomplete="given-name" maxlength="18" placeholder="Il tuo nome…" required>
+            <button class="primary-button compact" type="submit" aria-label="Continua">→</button>
+          </div>
+          <p class="form-error" id="nameError" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-briefing" aria-labelledby="briefingTitle" hidden>
+      <div class="briefing-layout">
+        <div class="elise-stage reveal">
+          <div class="elise-portrait">
+            <div class="portrait-glow"></div>
+            <img src="assets/elise.svg" alt="Élise, la guida parigina">
+          </div>
+          <span class="elise-tag">ÉLISE · TON GUIDE</span>
+        </div>
+        <div class="dialogue-card reveal delay-1">
+          <p class="eyebrow">Bienvenue à Paris</p>
+          <h2 id="briefingTitle">Bonjour, <span data-player>explorateur</span>!</h2>
+          <p class="dialogue-main">Je m’appelle Élise. Parigi ha preparato per te una prima missione: riempire la <strong>valise magique</strong>.</p>
+          <p>Prima scoprirai cinque parole. Potrai ascoltarle tutte le volte che vuoi. Poi partirà la sfida.</p>
+          <div class="mission-ticket">
+            <span class="ticket-number">01</span>
+            <span><small>PREMIÈRE MISSION</small><strong>La valise magique</strong></span>
+            <span class="ticket-stamp">PARIS</span>
+          </div>
+          <button class="primary-button" type="button" data-go="learn">
+            <span>Découvrir les mots</span><span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-learn" aria-labelledby="learnTitle" hidden>
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Étape 1 · Découvre</p>
+          <h2 id="learnTitle">Le parole della missione</h2>
+          <p>Tocca ogni carta e ascolta Élise. Quando le avrai scoperte tutte, la valigia si aprirà.</p>
+        </div>
+        <div class="learn-counter"><strong id="learnCount">0</strong><span>/ 5 scoperte</span></div>
+      </div>
+      <div class="vocabulary-grid" id="vocabularyGrid"></div>
+      <div class="continue-bar" id="learnContinue" aria-live="polite">
+        <span id="learnHint">Scopri ancora 5 parole</span>
+        <button class="primary-button compact-wide" id="startMissionButton" type="button" disabled>
+          <span>Ouvrir la valise</span><span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-mission" aria-labelledby="missionTitle" hidden>
+      <div class="mission-header reveal">
+        <div>
+          <p class="eyebrow">Étape 2 · Joue</p>
+          <h2 id="missionTitle">La valise magique</h2>
+        </div>
+        <div class="mission-progress" aria-label="Avanzamento missione">
+          <span id="roundLabel">Objet 1 sur 5</span>
+          <div class="progress-track"><span id="missionProgress"></span></div>
+        </div>
+      </div>
+
+      <div class="game-layout">
+        <div class="prompt-panel reveal">
+          <div class="elise-mini"><img src="assets/elise.svg" alt=""><span>Élise dit…</span></div>
+          <p>Metti nella valigia:</p>
+          <div class="spoken-prompt">
+            <strong id="targetPhrase">le chapeau rouge</strong>
+            <button class="listen-button" id="repeatPrompt" type="button" aria-label="Ascolta di nuovo">
+              <span aria-hidden="true">▶</span><span>Écouter</span>
+            </button>
+          </div>
+          <p class="game-help">Trascina la carta nella valigia oppure toccala.</p>
+          <div class="feedback" id="feedback" aria-live="assertive"></div>
+        </div>
+
+        <div class="objects-panel reveal delay-1">
+          <div class="objects-grid" id="objectsGrid" aria-label="Oggetti disponibili"></div>
+          <button class="suitcase" id="suitcase" type="button" aria-label="Valigia magica, trascina qui la risposta">
+            <span class="suitcase-handle"></span>
+            <span class="suitcase-body">
+              <span class="suitcase-stripe"></span>
+              <span class="suitcase-label">PARIS</span>
+              <span class="suitcase-lock left"></span><span class="suitcase-lock right"></span>
+            </span>
+            <span class="drop-label">Dépose ici</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen centered" id="screen-result" aria-labelledby="resultTitle" hidden>
+      <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+      <div class="result-layout">
+        <div class="result-copy reveal">
+          <p class="eyebrow">Mission accomplie</p>
+          <h2 id="resultTitle">Bravo, <span data-player>explorateur</span>!</h2>
+          <p>Hai riconosciuto le tue prime parole francesi e conquistato il primo timbro.</p>
+          <div class="final-score"><span>Ton score</span><strong id="finalScore">0</strong><small>points</small></div>
+          <div class="result-actions">
+            <button class="primary-button" type="button" id="replayButton"><span>Rejouer</span><span aria-hidden="true">↻</span></button>
+            <button class="secondary-button" type="button" id="printButton">Stampa il passaporto</button>
+          </div>
+        </div>
+
+        <article class="passport reveal delay-1" aria-label="Passaporto di Mission Paris">
+          <div class="passport-cover">
+            <span class="passport-kicker">PASSEPORT</span>
+            <svg viewBox="0 0 80 110" aria-hidden="true"><path d="M40 5L25 84M40 5l15 79M30 54h20M22 84h36M29 54l-9 30m31-30 9 30M19 84c8-17 34-17 42 0"/><circle cx="40" cy="99" r="3"/></svg>
+            <strong>MISSION PARIS</strong>
+            <small>RÉPUBLIQUE DES EXPLORATEURS</small>
+          </div>
+          <div class="passport-page">
+            <div class="passport-photo"><img src="assets/elise.svg" alt=""><span>GUIDÉ PAR ÉLISE</span></div>
+            <div class="passport-data">
+              <span>PRÉNOM</span><strong data-player>Explorateur</strong>
+              <span>TITRE</span><strong>Petit explorateur de Paris</strong>
+              <span>MISSION</span><strong>La valise magique</strong>
+            </div>
+            <div class="passport-stamp"><span>MISSION</span><strong>01</strong><span>ACCOMPLIE</span><small>PARIS</small></div>
+            <div class="passport-code">MP&lt;&lt;PARIS&lt;&lt;PREMIERE&lt;AVENTURE&lt;&lt;2026</div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

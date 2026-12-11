@@ -1,0 +1,15 @@
+{
+  "name": "Mission Paris – Première aventure",
+  "short_name": "Mission Paris",
+  "description": "Un viaggio interattivo per scoprire le prime parole in francese.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050b18",
+  "theme_color": "#071326",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
