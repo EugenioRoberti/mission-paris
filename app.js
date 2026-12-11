@@ -1,92 +1,145 @@
 "use strict";
 
-const vocabulary = [
-  { id: "book", article: "le", noun: "livre", color: "bleu", hex: "#3f7bd4", italian: "il libro blu" },
-  { id: "hat", article: "le", noun: "chapeau", color: "rouge", hex: "#d84a5c", italian: "il cappello rosso" },
-  { id: "phone", article: "le", noun: "téléphone", color: "violet", hex: "#8a63c7", italian: "il telefono viola" },
-  { id: "scarf", article: "l’", noun: "écharpe", color: "verte", hex: "#48a878", italian: "la sciarpa verde" },
-  { id: "camera", article: "l’", noun: "appareil photo", color: "jaune", hex: "#e4b943", italian: "la macchina fotografica gialla" }
+const ESCAPE_SECONDS = 12 * 60;
+const FINAL_CODE = "3524";
+
+const trainingGroups = [
+  {
+    icon: "👋",
+    title: "Les salutations",
+    subtitle: "Per salutare",
+    words: [
+      { fr: "Bonjour", it: "Ciao / Buongiorno" },
+      { fr: "Bonsoir", it: "Buonasera" },
+      { fr: "Au revoir", it: "Arrivederci" }
+    ]
+  },
+  {
+    icon: "🎨",
+    title: "Les couleurs",
+    subtitle: "Tre colori",
+    words: [
+      { fr: "Bleu", it: "Blu", swatch: "#368bd0" },
+      { fr: "Blanc", it: "Bianco", swatch: "#f4f2e9" },
+      { fr: "Rouge", it: "Rosso", swatch: "#e4535c" }
+    ]
+  },
+  {
+    icon: "🧳",
+    title: "La valise",
+    subtitle: "Tre oggetti",
+    words: [
+      { fr: "Le livre", it: "Il libro" },
+      { fr: "Le chapeau", it: "Il cappello" },
+      { fr: "Le téléphone", it: "Il telefono" }
+    ]
+  },
+  {
+    icon: "🚇",
+    title: "Les nombres",
+    subtitle: "Da uno a quattro",
+    words: [
+      { fr: "Un", it: "Uno" },
+      { fr: "Deux", it: "Due" },
+      { fr: "Trois", it: "Tre" },
+      { fr: "Quatre", it: "Quattro" }
+    ]
+  }
 ];
 
-const extraColors = [
-  { color: "orange", hex: "#e78542" },
-  { color: "rose", hex: "#d66e9e" },
-  { color: "blanc", hex: "#e8e7dd" },
-  { color: "noir", hex: "#343744" }
+const puzzles = [
+  {
+    id: "colors",
+    location: "Pont Alexandre III",
+    title: "Le drapeau secret",
+    story: "Sul ponte c’è una targa colorata. Riproduci la sequenza francese per aprire la prima serratura.",
+    tip: "Bleu, blanc, rouge: ascolta e scegli nello stesso ordine.",
+    speech: "Bleu, blanc, rouge.",
+    hint: "Inizia dal blu, continua con il bianco e termina con il rosso.",
+    digit: "3"
+  },
+  {
+    id: "suitcase",
+    location: "Café de Paris",
+    title: "La valise perdue",
+    story: "La valigia di Élise contiene l’indizio successivo. Scegli l’oggetto esatto indicato sul biglietto.",
+    tip: "Le livre rouge significa il libro rosso.",
+    speech: "Trouve le livre rouge.",
+    hint: "Livre significa libro. Cerca il libro di colore rouge, cioè rosso.",
+    digit: "5"
+  },
+  {
+    id: "greetings",
+    location: "Place du Trocadéro",
+    title: "Les mots de passe",
+    story: "Due persone custodiscono la terza chiave. Usa il saluto giusto in entrambe le situazioni.",
+    tip: "Bonjour quando incontri qualcuno; au revoir quando vai via.",
+    speech: "Bonjour. Au revoir.",
+    hint: "Prima stai incontrando il panettiere; nella seconda scena stai lasciando il café.",
+    digit: "2"
+  },
+  {
+    id: "metro",
+    location: "Métro Bir-Hakeim",
+    title: "Le plan du métro",
+    story: "La mappa conduce all’ultima cifra. Leggi i due numeri francesi e scegli il biglietto corretto.",
+    tip: "Deux è due. Quatre è quattro.",
+    speech: "Deux, puis quatre.",
+    hint: "Il primo numero è 2 e il secondo è 4: uniscili nello stesso ordine.",
+    digit: "4"
+  }
 ];
 
 const state = {
   player: "Explorateur",
-  learned: new Set(),
   score: 0,
-  round: 0,
-  attempts: 0,
+  puzzleIndex: 0,
+  digits: [],
+  currentPenalty: 0,
+  hintUsed: false,
   locked: false,
-  sound: true,
+  greetingRound: 0,
+  remaining: ESCAPE_SECONDS,
+  timerId: null,
+  startedAt: null,
+  musicOn: true,
+  volume: 0.72,
   musicStarted: false,
   passport: null,
-  order: []
+  codeEntry: ""
 };
 
 const screens = [...document.querySelectorAll(".screen")];
-const scorePill = document.getElementById("scorePill");
-const scoreValue = document.getElementById("scoreValue");
-const vocabularyGrid = document.getElementById("vocabularyGrid");
-const learnCount = document.getElementById("learnCount");
-const learnHint = document.getElementById("learnHint");
-const startMissionButton = document.getElementById("startMissionButton");
-const objectsGrid = document.getElementById("objectsGrid");
-const suitcase = document.getElementById("suitcase");
-const feedback = document.getElementById("feedback");
-const targetPhrase = document.getElementById("targetPhrase");
-const missionProgress = document.getElementById("missionProgress");
-const roundLabel = document.getElementById("roundLabel");
-const toast = document.getElementById("toast");
-const soundButton = document.getElementById("soundButton");
+const routeProgress = document.getElementById("routeProgress");
+const timerPill = document.getElementById("timerPill");
+const timerValue = document.getElementById("timerValue");
+const trainingGroupsElement = document.getElementById("trainingGroups");
+const puzzleContent = document.getElementById("puzzleContent");
+const puzzleFeedback = document.getElementById("puzzleFeedback");
+const hintButton = document.getElementById("hintButton");
+const hintText = document.getElementById("hintText");
+const musicButton = document.getElementById("musicButton");
 const fullscreenButton = document.getElementById("fullscreenButton");
+const toast = document.getElementById("toast");
 
 let audioContext = null;
-let musicMaster = null;
-let effectsMaster = null;
+let musicGain = null;
+let effectsGain = null;
+let compressor = null;
 let musicTimer = null;
-let nextBarTime = 0;
+let nextMusicTime = 0;
 let musicBar = 0;
 
-const parisWaltz = [
-  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 659.25, 698.46] },
-  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [659.25, 587.33, 554.37] },
-  { bass: 130.81, chord: [261.63, 329.63, 392.00], melody: [523.25, 587.33, 659.25] },
-  { bass: 98.00, chord: [293.66, 349.23, 392.00], melody: [587.33, 523.25, 493.88] },
-  { bass: 116.54, chord: [233.08, 293.66, 349.23], melody: [466.16, 523.25, 587.33] },
-  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [554.37, 493.88, 440.00] },
-  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 698.46, 659.25] },
-  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [587.33, 554.37, 523.25] }
+const musetteWaltz = [
+  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 659.25, 698.46, 659.25, 587.33, 523.25] },
+  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [554.37, 659.25, 739.99, 698.46, 659.25, 554.37] },
+  { bass: 130.81, chord: [261.63, 329.63, 392.00], melody: [523.25, 587.33, 659.25, 783.99, 739.99, 659.25] },
+  { bass: 98.00, chord: [293.66, 349.23, 392.00], melody: [698.46, 659.25, 587.33, 523.25, 493.88, 587.33] },
+  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 698.46, 880.00, 783.99, 698.46, 659.25] },
+  { bass: 116.54, chord: [233.08, 293.66, 349.23], melody: [587.33, 523.25, 466.16, 523.25, 587.33, 698.46] },
+  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [739.99, 698.46, 659.25, 587.33, 554.37, 493.88] },
+  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [523.25, 587.33, 659.25, 698.46, 659.25, 587.33] }
 ];
-
-function phrase(item) {
-  return `${item.article}${item.article === "l’" ? "" : " "}${item.noun} ${item.color}`;
-}
-
-function itemSVG(id) {
-  const common = `viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"`;
-  const shapes = {
-    book: `<rect x="22" y="18" width="72" height="88" rx="8" fill="currentColor"/><path d="M37 18v88M49 38h29M49 49h22" stroke="#fff" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/><path d="M94 26h6v72c0 5-4 8-8 8" stroke="#101927" stroke-opacity=".42" stroke-width="5"/>`,
-    hat: `<path d="M31 70c2-29 12-45 30-45s29 16 31 45" fill="currentColor"/><path d="M19 72c0-7 6-12 13-12h57c9 0 16 5 16 12s-7 12-16 12H34c-9 0-15-5-15-12z" fill="currentColor"/><path d="M39 59h47" stroke="#fff" stroke-opacity=".72" stroke-width="7"/><path d="M44 30c9 12 28 17 42 13" stroke="#101927" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/>`,
-    phone: `<rect x="31" y="10" width="58" height="100" rx="12" fill="currentColor"/><rect x="38" y="23" width="44" height="67" rx="4" fill="#dce8f4" fill-opacity=".82"/><circle cx="60" cy="100" r="5" fill="#fff" fill-opacity=".75"/><path d="M51 17h18" stroke="#fff" stroke-opacity=".62" stroke-width="3" stroke-linecap="round"/>`,
-    scarf: `<path d="M28 17c24 13 44 14 65 0l-4 49c-2 17-11 24-27 21l-10-2-8 25-18-6 10-34c5-16-2-30-8-53z" fill="currentColor"/><path d="M36 37c17 10 34 10 53 0M36 55c18 10 34 10 52 0" stroke="#fff" stroke-opacity=".42" stroke-width="5"/><path d="M29 102l-3 8m11-6-2 9m47-29 1 11m9-14 3 10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
-    camera: `<rect x="15" y="35" width="90" height="63" rx="12" fill="currentColor"/><path d="M36 35l8-14h28l9 14" fill="currentColor"/><circle cx="62" cy="66" r="23" fill="#172238" fill-opacity=".9"/><circle cx="62" cy="66" r="15" fill="#bcd6e9" fill-opacity=".75"/><circle cx="67" cy="61" r="5" fill="#fff" fill-opacity=".72"/><rect x="84" y="44" width="11" height="7" rx="3" fill="#fff" fill-opacity=".72"/>`
-  };
-  return `<svg ${common}>${shapes[id]}</svg>`;
-}
-
-function shuffle(items) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 function showScreen(name) {
   screens.forEach(screen => {
@@ -94,9 +147,13 @@ function showScreen(name) {
     screen.hidden = !active;
     screen.classList.toggle("active", active);
   });
-  scorePill.hidden = !["mission", "result"].includes(name);
+  document.body.dataset.screen = name;
+  const timed = ["room", "code"].includes(name);
+  routeProgress.hidden = !timed;
+  timerPill.hidden = !timed;
   window.scrollTo({ top: 0, behavior: "smooth" });
-  document.title = name === "home" ? "Mission Paris" : `Mission Paris · ${name.charAt(0).toUpperCase() + name.slice(1)}`;
+  document.title = name === "home" ? "Mission Paris · Escape room" : `Mission Paris · ${name}`;
+  updateRouteProgress();
 }
 
 function updatePlayerName() {
@@ -105,88 +162,188 @@ function updatePlayerName() {
   });
 }
 
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timeout);
+  showToast.timeout = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[target]] = [copy[target], copy[index]];
+  }
+  return copy;
+}
+
 function ensureAudioContext() {
   if (audioContext) return audioContext;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
   audioContext = new AudioCtx();
-  musicMaster = audioContext.createGain();
-  effectsMaster = audioContext.createGain();
-  musicMaster.gain.value = state.sound ? .78 : 0;
-  effectsMaster.gain.value = .9;
-  musicMaster.connect(audioContext.destination);
-  effectsMaster.connect(audioContext.destination);
+  compressor = audioContext.createDynamicsCompressor();
+  compressor.threshold.value = -19;
+  compressor.knee.value = 20;
+  compressor.ratio.value = 7;
+  compressor.attack.value = 0.006;
+  compressor.release.value = 0.22;
+  musicGain = audioContext.createGain();
+  effectsGain = audioContext.createGain();
+  musicGain.gain.value = 0.0001;
+  effectsGain.gain.value = 0.8;
+  musicGain.connect(compressor);
+  effectsGain.connect(compressor);
+  compressor.connect(audioContext.destination);
   return audioContext;
 }
 
-function scheduleNote(frequency, start, duration, volume, type = "sine", destination = musicMaster) {
+function musicTarget() {
+  return state.musicOn ? Math.max(0.0001, state.volume * 0.32) : 0.0001;
+}
+
+function scheduleSimpleTone(frequency, start, duration, volume, type = "sine", destination = effectsGain) {
   if (!audioContext || !destination) return;
   const oscillator = audioContext.createOscillator();
   const envelope = audioContext.createGain();
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(frequency, start);
-  if (type === "triangle") {
-    oscillator.detune.setValueAtTime(-4, start);
-    oscillator.detune.linearRampToValueAtTime(4, start + duration);
-  }
-  envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(volume, start + .055);
-  envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(volume, start + 0.025);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   oscillator.connect(envelope).connect(destination);
   oscillator.start(start);
-  oscillator.stop(start + duration + .04);
+  oscillator.stop(start + duration + 0.04);
+}
+
+function scheduleAccordionNote(frequency, start, duration, volume) {
+  if (!audioContext || !musicGain) return;
+  const filter = audioContext.createBiquadFilter();
+  const envelope = audioContext.createGain();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(2450, start);
+  filter.Q.value = 0.7;
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(volume, start + 0.035);
+  envelope.gain.setValueAtTime(volume * 0.9, Math.max(start + 0.04, start + duration - 0.08));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  filter.connect(envelope).connect(musicGain);
+  [
+    { type: "sawtooth", detune: -7, gain: 0.42 },
+    { type: "triangle", detune: 6, gain: 0.72 }
+  ].forEach(part => {
+    const oscillator = audioContext.createOscillator();
+    const partialGain = audioContext.createGain();
+    oscillator.type = part.type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.detune.setValueAtTime(part.detune, start);
+    partialGain.gain.value = part.gain;
+    oscillator.connect(partialGain).connect(filter);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.05);
+  });
 }
 
 function scheduleWaltzBar(bar, start) {
-  const beat = 60 / 84;
-  scheduleNote(bar.bass, start, beat * .88, .036, "sine");
-  bar.melody.forEach((note, index) => scheduleNote(note, start + beat * index, beat * .78, .019, "triangle"));
+  const beat = 60 / 110;
+  scheduleSimpleTone(bar.bass, start, beat * 0.78, 0.12, "sine", musicGain);
   [1, 2].forEach(beatIndex => {
-    bar.chord.forEach(note => scheduleNote(note, start + beat * beatIndex, beat * .56, .0065, "sine"));
+    bar.chord.forEach(note => scheduleAccordionNote(note, start + beat * beatIndex, beat * 0.38, 0.024));
+  });
+  bar.melody.forEach((note, index) => {
+    scheduleAccordionNote(note, start + index * beat / 2, beat * 0.43, index % 2 === 0 ? 0.052 : 0.044);
   });
 }
 
 function fillMusicQueue() {
-  if (!audioContext || !state.sound || !state.musicStarted) return;
-  const barLength = (60 / 84) * 3;
-  while (nextBarTime < audioContext.currentTime + 3.2) {
-    scheduleWaltzBar(parisWaltz[musicBar % parisWaltz.length], nextBarTime);
-    nextBarTime += barLength;
+  if (!audioContext || !state.musicStarted) return;
+  const barLength = (60 / 110) * 3;
+  while (nextMusicTime < audioContext.currentTime + 2.6) {
+    scheduleWaltzBar(musetteWaltz[musicBar % musetteWaltz.length], nextMusicTime);
+    nextMusicTime += barLength;
     musicBar += 1;
   }
 }
 
-function startBackgroundMusic() {
-  if (!state.sound) return;
+function setMusicLevel(target = musicTarget(), duration = 0.25) {
+  if (!audioContext || !musicGain) return;
+  musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+  musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), audioContext.currentTime);
+  musicGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, target), audioContext.currentTime + duration);
+}
+
+function startMusic() {
   const context = ensureAudioContext();
   if (!context) {
-    showToast("La musica non è supportata da questo browser.");
+    showToast("Questo browser non supporta la musica interattiva.");
     return;
   }
   context.resume().catch(() => {});
-  state.musicStarted = true;
-  soundButton.dataset.music = "playing";
-  musicMaster.gain.cancelScheduledValues(context.currentTime);
-  musicMaster.gain.setValueAtTime(Math.max(.0001, musicMaster.gain.value), context.currentTime);
-  musicMaster.gain.linearRampToValueAtTime(.78, context.currentTime + .45);
-  if (!musicTimer) {
-    nextBarTime = context.currentTime + .08;
+  if (!state.musicStarted) {
+    state.musicStarted = true;
+    nextMusicTime = context.currentTime + 0.08;
     fillMusicQueue();
-    musicTimer = window.setInterval(fillMusicQueue, 700);
+    musicTimer = window.setInterval(fillMusicQueue, 650);
   }
+  setMusicLevel();
 }
 
-function pauseBackgroundMusic() {
-  soundButton.dataset.music = "paused";
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
+function toggleMusic() {
+  state.musicOn = !state.musicOn;
+  musicButton.setAttribute("aria-pressed", String(state.musicOn));
+  musicButton.setAttribute("aria-label", state.musicOn ? "Disattiva musica" : "Attiva musica");
+  document.getElementById("musicIcon").textContent = state.musicOn ? "♫" : "×";
+  if (state.musicOn) startMusic();
+  else setMusicLevel(0.0001);
+  showToast(state.musicOn ? "Musica francese attiva" : "Musica disattivata");
+}
+
+function chooseFrenchVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find(voice => /^fr[-_]/i.test(voice.lang) && /female|amelie|audrey|hortense|julie|lea|google/i.test(voice.name))
+    || voices.find(voice => /^fr[-_]/i.test(voice.lang))
+    || null;
+}
+
+function speak(text, after = null) {
+  if (!("speechSynthesis" in window)) {
+    showToast("La voce francese non è disponibile su questo dispositivo.");
+    if (after) after();
+    return;
   }
-  if (audioContext && musicMaster) {
-    musicMaster.gain.cancelScheduledValues(audioContext.currentTime);
-    musicMaster.gain.setValueAtTime(Math.max(.0001, musicMaster.gain.value), audioContext.currentTime);
-    musicMaster.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + .3);
-  }
+  window.speechSynthesis.cancel();
+  if (audioContext && musicGain && state.musicOn) setMusicLevel(state.volume * 0.075, 0.12);
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "fr-FR";
+  utterance.rate = 0.83;
+  utterance.pitch = 1.05;
+  utterance.volume = 1;
+  const voice = chooseFrenchVoice();
+  if (voice) utterance.voice = voice;
+  const restore = () => {
+    if (audioContext && musicGain) setMusicLevel();
+    if (after) after();
+  };
+  utterance.onend = restore;
+  utterance.onerror = restore;
+  window.speechSynthesis.speak(utterance);
+}
+
+function playEffect(kind) {
+  const context = ensureAudioContext();
+  if (!context) return;
+  context.resume().catch(() => {});
+  const now = context.currentTime;
+  const notes = kind === "good" ? [523.25, 659.25, 783.99] : kind === "tap" ? [440] : [220, 196];
+  notes.forEach((note, index) => scheduleSimpleTone(
+    note,
+    now + index * 0.1,
+    kind === "tap" ? 0.08 : 0.3,
+    kind === "good" ? 0.13 : kind === "tap" ? 0.035 : 0.09,
+    kind === "good" ? "triangle" : "sine"
+  ));
 }
 
 function isFullscreen() {
@@ -205,14 +362,14 @@ function requestFullscreen() {
   const root = document.documentElement;
   const request = root.requestFullscreen || root.webkitRequestFullscreen;
   if (!request) {
-    showToast("Su questo telefono usa «Aggiungi alla schermata Home» per la modalità a tutto schermo.");
+    showToast("Per il vero schermo intero usa «Aggiungi alla schermata Home».");
     return;
   }
   try {
     const result = request.call(root);
-    if (result?.catch) result.catch(() => showToast("Tocca il pulsante ⛶ per lo schermo intero."));
+    if (result?.catch) result.catch(() => showToast("Tocca ⛶ per attivare lo schermo intero."));
   } catch (_) {
-    showToast("Tocca il pulsante ⛶ per lo schermo intero.");
+    showToast("Tocca ⛶ per attivare lo schermo intero.");
   }
 }
 
@@ -228,44 +385,430 @@ function toggleFullscreen() {
   }
 }
 
-function activateImmersiveMode() {
-  requestFullscreen();
-  startBackgroundMusic();
-}
-
-function speak(text, after = null) {
-  if (!state.sound || !("speechSynthesis" in window)) {
-    if (after) after();
-    return;
-  }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "fr-FR";
-  utterance.rate = 0.78;
-  utterance.pitch = 1.08;
-  const voices = window.speechSynthesis.getVoices();
-  const frenchVoice = voices.find(voice => voice.lang.toLowerCase().startsWith("fr"));
-  if (frenchVoice) utterance.voice = frenchVoice;
-  if (after) utterance.onend = after;
-  window.speechSynthesis.speak(utterance);
-}
-
-function tone(kind = "good") {
-  if (!state.sound) return;
-  const context = ensureAudioContext();
-  if (!context || !effectsMaster) return;
-  context.resume().catch(() => {});
-  const notes = kind === "good" ? [523.25, 659.25, 783.99] : [220, 196];
-  notes.forEach((frequency, index) => {
-    scheduleNote(frequency, context.currentTime + index * .11, .34, .075, kind === "good" ? "sine" : "triangle", effectsMaster);
+function renderTraining() {
+  trainingGroupsElement.innerHTML = "";
+  trainingGroups.forEach(group => {
+    const section = document.createElement("section");
+    section.className = "training-group";
+    const words = group.words.map(word => `
+      <button class="word-card" type="button" data-say="${word.fr}" style="--swatch:${word.swatch || "#ffd34e"}">
+        <span class="word-swatch" aria-hidden="true"></span>
+        <span><b>${word.fr}</b><small>${word.it}</small></span>
+        <span aria-hidden="true">▶</span>
+      </button>
+    `).join("");
+    section.innerHTML = `
+      <header><span aria-hidden="true">${group.icon}</span><strong>${group.title}<small>${group.subtitle}</small></strong></header>
+      <div class="word-list">${words}</div>
+    `;
+    trainingGroupsElement.appendChild(section);
+  });
+  trainingGroupsElement.querySelectorAll("[data-say]").forEach(button => {
+    button.addEventListener("click", () => {
+      button.classList.add("playing");
+      speak(button.dataset.say, () => button.classList.remove("playing"));
+    });
   });
 }
 
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(showToast.timeout);
-  showToast.timeout = setTimeout(() => toast.classList.remove("show"), 2400);
+function listenToAllWords() {
+  const words = trainingGroups.flatMap(group => group.words.map(word => word.fr));
+  let index = 0;
+  const next = () => {
+    if (index >= words.length) return;
+    speak(words[index], () => {
+      index += 1;
+      window.setTimeout(next, 120);
+    });
+  };
+  next();
+}
+
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updateTimer() {
+  timerValue.textContent = formatTime(state.remaining);
+  timerPill.classList.toggle("urgent", state.remaining <= 60);
+}
+
+function startTimer() {
+  stopTimer();
+  state.remaining = ESCAPE_SECONDS;
+  state.startedAt = Date.now();
+  updateTimer();
+  state.timerId = window.setInterval(() => {
+    state.remaining = Math.max(0, state.remaining - 1);
+    updateTimer();
+    if (state.remaining === 0) {
+      stopTimer();
+      timerPill.classList.remove("urgent");
+      showToast("Tempo scaduto: Élise ha fermato l’orologio. Puoi continuare senza perdere la missione.");
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (state.timerId) {
+    clearInterval(state.timerId);
+    state.timerId = null;
+  }
+}
+
+function updateRouteProgress() {
+  document.querySelectorAll(".route-stop").forEach((stop, index) => {
+    stop.classList.toggle("done", index < state.digits.length);
+    stop.classList.toggle("current", document.body.dataset.screen === "room" && index === state.puzzleIndex);
+  });
+}
+
+function updateKeyDigits() {
+  document.querySelectorAll("#keyDigits b").forEach((element, index) => {
+    const digit = state.digits[index];
+    element.textContent = digit || "?";
+    element.classList.toggle("found", Boolean(digit));
+  });
+}
+
+function startEscape() {
+  state.score = 0;
+  state.puzzleIndex = 0;
+  state.digits = [];
+  state.codeEntry = "";
+  state.passport = null;
+  startTimer();
+  showScreen("room");
+  renderPuzzle();
+}
+
+function setRoomCopy(puzzle) {
+  document.getElementById("roomLocation").textContent = puzzle.location;
+  document.getElementById("roomStep").textContent = `Étape ${state.puzzleIndex + 1} sur 4`;
+  document.getElementById("roomTitle").textContent = puzzle.title;
+  document.getElementById("roomStory").textContent = puzzle.story;
+  document.getElementById("eliseTip").textContent = puzzle.tip;
+  document.getElementById("puzzleLabel").textContent = `SERRATURA ${String(state.puzzleIndex + 1).padStart(2, "0")}`;
+}
+
+function renderPuzzle() {
+  const puzzle = puzzles[state.puzzleIndex];
+  state.currentPenalty = 0;
+  state.hintUsed = false;
+  state.locked = false;
+  state.greetingRound = 0;
+  hintButton.disabled = false;
+  hintText.textContent = "";
+  puzzleFeedback.innerHTML = "";
+  setRoomCopy(puzzle);
+  updateRouteProgress();
+  updateKeyDigits();
+  if (puzzle.id === "colors") renderColorsPuzzle();
+  if (puzzle.id === "suitcase") renderSuitcasePuzzle();
+  if (puzzle.id === "greetings") renderGreetingsPuzzle();
+  if (puzzle.id === "metro") renderMetroPuzzle();
+  window.setTimeout(() => speak(puzzle.speech), 400);
+}
+
+function feedbackTry(message, element = null) {
+  state.currentPenalty = Math.min(60, state.currentPenalty + 15);
+  playEffect("try");
+  if (element) {
+    element.classList.add("choice-wrong");
+    window.setTimeout(() => element.classList.remove("choice-wrong"), 550);
+  }
+  puzzleFeedback.innerHTML = `<div class="feedback-message try"><span><b>Presque!</b> ${message}</span></div>`;
+}
+
+function renderColorsPuzzle() {
+  puzzleContent.innerHTML = `
+    <div class="puzzle-intro"><span class="puzzle-icon" aria-hidden="true">🎨</span><h3>Ricrea la sequenza</h3><p>Tocca i colori nello stesso ordine del messaggio.</p></div>
+    <div class="clue-paper">
+      <div class="color-sequence">
+        <span style="--color:#68b8e9">BLEU</span><i>→</i>
+        <span style="--color:#f4f1e8">BLANC</span><i>→</i>
+        <span style="--color:#ed6870">ROUGE</span>
+      </div>
+    </div>
+    <div class="color-options">
+      <button class="color-choice" data-color="rouge" style="--color:#ed6870" type="button">ROUGE</button>
+      <button class="color-choice" data-color="bleu" style="--color:#68b8e9" type="button">BLEU</button>
+      <button class="color-choice" data-color="blanc" style="--color:#f4f1e8" type="button">BLANC</button>
+    </div>
+    <div class="selected-strip" id="selectedColors">Scegli il primo colore…</div>
+  `;
+  const selected = [];
+  const names = { bleu: "BLEU", blanc: "BLANC", rouge: "ROUGE" };
+  const buttons = [...puzzleContent.querySelectorAll("[data-color]")];
+  const strip = puzzleContent.querySelector("#selectedColors");
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      if (state.locked || button.disabled) return;
+      selected.push(button.dataset.color);
+      button.disabled = true;
+      button.style.opacity = ".48";
+      strip.innerHTML = selected.map(color => `<b>${names[color]}</b>`).join(" → ");
+      speak(names[button.dataset.color]);
+      if (selected.length !== 3) return;
+      if (selected.join(",") === "bleu,blanc,rouge") {
+        buttons.forEach(item => item.classList.add("choice-correct"));
+        completePuzzle();
+      } else {
+        feedbackTry("L’ordine non è quello della targa. Riprova partendo da BLEU.");
+        window.setTimeout(() => {
+          selected.length = 0;
+          buttons.forEach(item => {
+            item.disabled = false;
+            item.style.opacity = "";
+          });
+          strip.textContent = "Scegli il primo colore…";
+        }, 850);
+      }
+    });
+  });
+}
+
+function renderSuitcasePuzzle() {
+  const choices = shuffle([
+    { id: "book-red", icon: "📕", fr: "Le livre rouge", it: "Il libro rosso", color: "#e4535c" },
+    { id: "book-blue", icon: "📘", fr: "Le livre bleu", it: "Il libro blu", color: "#398dcc" },
+    { id: "hat-red", icon: "🎩", fr: "Le chapeau rouge", it: "Il cappello rosso", color: "#e4535c" },
+    { id: "phone-red", icon: "📱", fr: "Le téléphone rouge", it: "Il telefono rosso", color: "#e4535c" }
+  ]);
+  puzzleContent.innerHTML = `
+    <div class="puzzle-intro"><span class="puzzle-icon" aria-hidden="true">🧳</span><h3>Trova l’oggetto giusto</h3><p>Il biglietto usa una parola e un colore che hai appena imparato.</p></div>
+    <div class="clue-paper">« Mets dans la valise <b>LE LIVRE ROUGE</b> »</div>
+    <div class="object-options">
+      ${choices.map(choice => `
+        <button class="object-choice" data-object="${choice.id}" type="button">
+          <span class="object-icon" style="--item-color:${choice.color}" aria-hidden="true">${choice.icon}</span>
+          <span><b>${choice.fr}</b><small>${choice.it}</small></span>
+        </button>
+      `).join("")}
+    </div>
+  `;
+  puzzleContent.querySelectorAll("[data-object]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (state.locked) return;
+      const correct = button.dataset.object === "book-red";
+      speak(button.querySelector("b").textContent);
+      if (correct) {
+        button.classList.add("choice-correct");
+        completePuzzle();
+      } else {
+        feedbackTry("Controlla sia l’oggetto sia il colore del biglietto.", button);
+      }
+    });
+  });
+}
+
+const greetingScenes = [
+  {
+    icon: "🥐",
+    title: "Ore 9:00 · La boulangerie",
+    text: "Élise entra dal panettiere e lo incontra per la prima volta oggi.",
+    answer: "bonjour"
+  },
+  {
+    icon: "👋",
+    title: "Ore 17:00 · Uscita dal café",
+    text: "Élise ha finito la merenda e sta andando via.",
+    answer: "au revoir"
+  }
+];
+
+function renderGreetingsPuzzle() {
+  const scene = greetingScenes[state.greetingRound];
+  const options = [
+    { value: "bonjour", label: "BONJOUR" },
+    { value: "bonsoir", label: "BONSOIR" },
+    { value: "au revoir", label: "AU REVOIR" }
+  ];
+  puzzleContent.innerHTML = `
+    <div class="puzzle-intro"><span class="puzzle-icon" aria-hidden="true">👋</span><h3>Scegli il saluto</h3><p>Risolvi entrambe le situazioni per conquistare la chiave.</p></div>
+    <div class="greeting-scene">
+      <div class="scene-illustration" aria-hidden="true">${scene.icon}</div>
+      <div><b>${scene.title}</b><p>${scene.text}</p><div class="greeting-progress"><i class="${state.greetingRound > 0 ? "done" : ""}"></i><i></i></div></div>
+    </div>
+    <div class="greeting-options">
+      ${options.map(option => `<button class="greeting-choice" data-greeting="${option.value}" type="button">${option.label}</button>`).join("")}
+    </div>
+  `;
+  puzzleContent.querySelectorAll("[data-greeting]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (state.locked) return;
+      speak(button.textContent);
+      if (button.dataset.greeting !== scene.answer) {
+        feedbackTry("Pensa se Élise sta arrivando oppure andando via.", button);
+        return;
+      }
+      button.classList.add("choice-correct");
+      if (state.greetingRound === 0) {
+        state.greetingRound = 1;
+        puzzleFeedback.innerHTML = '<div class="feedback-message success"><span><b>Très bien!</b> Prima parola corretta. Ora la seconda scena.</span></div>';
+        playEffect("good");
+        window.setTimeout(() => {
+          puzzleFeedback.innerHTML = "";
+          renderGreetingsPuzzle();
+        }, 900);
+      } else {
+        completePuzzle();
+      }
+    });
+  });
+}
+
+function renderMetroPuzzle() {
+  puzzleContent.innerHTML = `
+    <div class="puzzle-intro"><span class="puzzle-icon" aria-hidden="true">🚇</span><h3>Leggi il percorso</h3><p>« Prends DEUX, puis QUATRE » — scegli le due cifre nello stesso ordine.</p></div>
+    <div class="metro-map" aria-label="Mappa semplificata del métro">
+      <div class="metro-line"></div>
+      <div class="metro-stations">
+        <span class="metro-station"><b>1</b><small>UN</small></span>
+        <span class="metro-station"><b>2</b><small>DEUX</small></span>
+        <span class="metro-station"><b>3</b><small>TROIS</small></span>
+        <span class="metro-station"><b>4</b><small>QUATRE</small></span>
+      </div>
+    </div>
+    <div class="clue-paper">DEUX <b>→</b> QUATRE</div>
+    <div class="metro-options">
+      <button class="metro-choice" data-ticket="42" type="button">4 — 2</button>
+      <button class="metro-choice" data-ticket="24" type="button">2 — 4</button>
+      <button class="metro-choice" data-ticket="14" type="button">1 — 4</button>
+    </div>
+  `;
+  puzzleContent.querySelectorAll("[data-ticket]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (state.locked) return;
+      if (button.dataset.ticket === "24") {
+        button.classList.add("choice-correct");
+        completePuzzle();
+      } else {
+        feedbackTry("Riascolta: DEUX viene prima di QUATRE.", button);
+        speak("Deux, puis quatre.");
+      }
+    });
+  });
+}
+
+function useHint() {
+  if (state.hintUsed || state.locked) return;
+  state.hintUsed = true;
+  state.currentPenalty += 20;
+  hintText.textContent = puzzles[state.puzzleIndex].hint;
+  hintButton.disabled = true;
+  playEffect("try");
+}
+
+function completePuzzle() {
+  if (state.locked) return;
+  state.locked = true;
+  const puzzle = puzzles[state.puzzleIndex];
+  const gained = Math.max(40, 100 - state.currentPenalty);
+  state.score += gained;
+  state.digits.push(puzzle.digit);
+  updateKeyDigits();
+  updateRouteProgress();
+  playEffect("good");
+  speak(`Très bien! La clé est ${puzzle.digit}.`);
+  const finalStep = state.puzzleIndex === puzzles.length - 1;
+  puzzleFeedback.innerHTML = `
+    <div class="feedback-message success">
+      <span class="digit-reveal"><b>${puzzle.digit}</b><span><strong>Clé trouvée!</strong><br>+${gained} points</span></span>
+      <button id="nextPuzzleButton" type="button">${finalStep ? "Apri il controllo luci" : "Prochaine étape →"}</button>
+    </div>
+  `;
+  puzzleFeedback.querySelector("#nextPuzzleButton").addEventListener("click", () => {
+    if (finalStep) openCodeLock();
+    else {
+      state.puzzleIndex += 1;
+      renderPuzzle();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+}
+
+function openCodeLock() {
+  state.codeEntry = "";
+  showScreen("code");
+  renderFoundRoute();
+  renderCodeDisplay();
+  buildKeypad();
+  document.getElementById("codeMessage").textContent = "";
+}
+
+function renderFoundRoute() {
+  const labels = ["Couleurs", "Valise", "Bonjour", "Métro"];
+  document.getElementById("foundRoute").innerHTML = state.digits.map((digit, index) => `
+    <span class="found-key"><b>${digit}</b><small>${labels[index]}</small></span>${index < 3 ? "<i>→</i>" : ""}
+  `).join("");
+}
+
+function buildKeypad() {
+  const keypad = document.getElementById("keypad");
+  keypad.innerHTML = "";
+  [..."1234567890"].forEach(number => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = number;
+    button.addEventListener("click", () => enterCodeDigit(number));
+    keypad.appendChild(button);
+  });
+}
+
+function renderCodeDisplay() {
+  document.querySelectorAll("#codeDisplay b").forEach((element, index) => {
+    element.textContent = state.codeEntry[index] || "–";
+  });
+}
+
+function enterCodeDigit(number) {
+  if (state.codeEntry.length >= 4) return;
+  state.codeEntry += number;
+  renderCodeDisplay();
+  playEffect("tap");
+  if (state.codeEntry.length < 4) return;
+  if (state.codeEntry === FINAL_CODE) {
+    unlockParis();
+  } else {
+    document.getElementById("codeMessage").textContent = "Code incorrect. Controlla l’ordine delle quattro tappe.";
+    document.querySelector(".control-box").classList.add("choice-wrong");
+    playEffect("try");
+    window.setTimeout(() => {
+      document.querySelector(".control-box").classList.remove("choice-wrong");
+      state.codeEntry = "";
+      renderCodeDisplay();
+    }, 850);
+  }
+}
+
+function unlockParis() {
+  stopTimer();
+  const elapsed = ESCAPE_SECONDS - state.remaining;
+  const timeBonus = Math.min(120, Math.floor(state.remaining / 30) * 5);
+  state.score += timeBonus;
+  document.querySelector(".control-box").classList.add("unlocked");
+  document.getElementById("codeMessage").style.color = "#8ff0cf";
+  document.getElementById("codeMessage").textContent = `Luci riattivate! Bonus tempo: +${timeBonus}`;
+  playEffect("good");
+  speak("Bravo! Mission accomplie. Paris brille grâce à toi!");
+  window.setTimeout(() => finishEscape(elapsed), 1250);
+}
+
+function finishEscape(elapsed) {
+  document.getElementById("finalScore").textContent = state.score;
+  document.getElementById("finalTime").textContent = formatTime(elapsed);
+  state.passport = createPassportData(elapsed);
+  populatePassport(state.passport, false);
+  renderPassportQr(state.passport);
+  showScreen("result");
+  launchConfetti();
+  try {
+    localStorage.setItem("missionParisLastPlayer", state.player);
+    localStorage.setItem("missionParisBest", String(Math.max(state.score, Number(localStorage.getItem("missionParisBest") || 0))));
+  } catch (_) { /* La modalità privata può bloccare localStorage. */ }
 }
 
 function localDateStamp(date = new Date()) {
@@ -288,10 +831,11 @@ function newPassportCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0");
 }
 
-function createPassportData() {
+function createPassportData(elapsed = ESCAPE_SECONDS - state.remaining) {
   return {
     n: state.player,
     s: state.score,
+    t: Math.max(0, Math.min(ESCAPE_SECONDS, elapsed)),
     d: localDateStamp(),
     c: newPassportCode()
   };
@@ -311,12 +855,17 @@ function decodePassportData(token) {
   const parsed = JSON.parse(new TextDecoder().decode(bytes));
   const name = String(parsed.n || "").trim().replace(/\s+/g, " ").slice(0, 18);
   const score = Number(parsed.s);
+  const elapsed = Number(parsed.t || 0);
   const date = String(parsed.d || "");
   const code = String(parsed.c || "").toUpperCase();
-  if (name.length < 2 || !Number.isFinite(score) || score < 0 || score > 1000 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[A-Z0-9]{6}$/.test(code)) {
-    throw new Error("Dati del passaporto non validi");
-  }
-  return { n: name, s: Math.round(score), d: date, c: code };
+  if (
+    name.length < 2
+    || !Number.isFinite(score) || score < 0 || score > 1000
+    || !Number.isFinite(elapsed) || elapsed < 0 || elapsed > ESCAPE_SECONDS
+    || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || !/^[A-Z0-9]{6}$/.test(code)
+  ) throw new Error("Dati del passaporto non validi");
+  return { n: name, s: Math.round(score), t: Math.round(elapsed), d: date, c: code };
 }
 
 function passportMachineLine(data) {
@@ -354,7 +903,7 @@ function renderPassportQr(data) {
   try {
     window.MissionQr.render(document.getElementById("passportQr"), url, {
       scale: 6,
-      foreground: "#071326",
+      foreground: "#10395f",
       background: "#ffffff"
     });
   } catch (_) {
@@ -409,114 +958,116 @@ function makePassportImage(data) {
   canvas.width = 1600;
   canvas.height = 1000;
   const context = canvas.getContext("2d");
+  const sky = context.createLinearGradient(0, 0, 1600, 1000);
+  sky.addColorStop(0, "#87d8f1");
+  sky.addColorStop(0.48, "#dff5f5");
+  sky.addColorStop(1, "#ffe9a7");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, 1600, 1000);
 
-  const background = context.createLinearGradient(0, 0, 1600, 1000);
-  background.addColorStop(0, "#071326");
-  background.addColorStop(1, "#030914");
-  context.fillStyle = background;
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "rgba(255,255,255,.25)";
+  context.beginPath();
+  context.arc(1330, 160, 240, 0, Math.PI * 2);
+  context.fill();
 
-  context.shadowColor = "rgba(0,0,0,.45)";
-  context.shadowBlur = 42;
-  roundedRect(context, 70, 65, 1460, 870, 34);
-  context.fillStyle = "#e9dfc5";
+  context.shadowColor = "rgba(16,57,95,.24)";
+  context.shadowBlur = 45;
+  roundedRect(context, 70, 65, 1460, 870, 38);
+  context.fillStyle = "#fffaf0";
   context.fill();
   context.shadowBlur = 0;
 
-  roundedRect(context, 70, 65, 525, 870, 34);
-  const cover = context.createLinearGradient(70, 65, 595, 935);
-  cover.addColorStop(0, "#982f43");
-  cover.addColorStop(1, "#531321");
-  context.fillStyle = cover;
+  context.fillStyle = "#1766a5";
+  roundedRect(context, 70, 65, 1460, 102, 38);
   context.fill();
+  context.fillRect(70, 120, 1460, 47);
+  context.fillStyle = "#ffffff";
+  context.font = "800 20px Arial";
+  context.fillText("RÉPUBLIQUE DES EXPLORATEURS", 115, 128);
+  context.fillStyle = "#ffd34e";
+  context.font = "900 24px Arial";
+  context.fillText("FR", 1432, 128);
 
-  context.strokeStyle = "rgba(232,201,132,.72)";
-  context.lineWidth = 5;
-  context.beginPath();
-  context.arc(332, 197, 50, 0, Math.PI * 2);
-  context.stroke();
-  context.fillStyle = "#e8c984";
-  context.textAlign = "center";
-  context.font = "600 30px Georgia";
-  context.fillText("MP", 332, 208);
-  context.font = "500 22px Arial";
-  context.fillText("P A S S E P O R T", 332, 312);
+  context.fillStyle = "#d94350";
+  context.fillRect(113, 204, 12, 585);
+  context.fillStyle = "#10395f";
+  context.font = "500 32px Georgia";
+  context.fillText("PASSEPORT", 165, 244);
+  context.font = "600 69px Georgia";
+  context.fillText("MISSION PARIS", 165, 320);
+  context.fillStyle = "#d94350";
+  context.font = "italic 30px Georgia";
+  context.fillText("Le secret des lumières", 170, 363);
 
   context.save();
-  context.translate(332, 510);
-  context.strokeStyle = "#e8c984";
-  context.lineWidth = 7;
+  context.translate(360, 610);
+  context.strokeStyle = "#1766a5";
+  context.lineWidth = 12;
   context.lineCap = "round";
   context.beginPath();
-  context.moveTo(0, -135); context.lineTo(-74, 145);
-  context.moveTo(0, -135); context.lineTo(74, 145);
-  context.moveTo(-44, 5); context.lineTo(44, 5);
-  context.moveTo(-63, 76); context.lineTo(63, 76);
-  context.moveTo(-98, 145); context.lineTo(98, 145);
+  context.moveTo(0, -170); context.lineTo(-92, 175);
+  context.moveTo(0, -170); context.lineTo(92, 175);
+  context.moveTo(-54, 2); context.lineTo(54, 2);
+  context.moveTo(-77, 93); context.lineTo(77, 93);
+  context.moveTo(-124, 175); context.lineTo(124, 175);
   context.stroke();
+  context.fillStyle = "#ffd34e";
+  context.beginPath();
+  context.arc(0, -198, 29, 0, Math.PI * 2);
+  context.fill();
   context.restore();
-
-  context.font = "600 38px Georgia";
-  context.fillText("MISSION PARIS", 332, 748);
-  context.font = "600 14px Arial";
-  context.fillText("RÉPUBLIQUE DES EXPLORATEURS", 332, 790);
-
-  context.textAlign = "left";
-  context.fillStyle = "#17233a";
-  context.font = "500 23px Arial";
-  context.fillText("MISSION PARIS  ·  PREMIÈRE AVENTURE", 665, 146);
-  context.fillStyle = "#a72f43";
-  context.fillRect(665, 174, 780, 7);
 
   const fields = [
     ["PRÉNOM", data.n],
-    ["TITRE", "Petit explorateur de Paris"],
-    ["MISSION", "La valise magique"],
+    ["TITRE", "Détective de Paris"],
+    ["MISSIONS", "4 / 4 accomplies"],
     ["SCORE", `${data.s} points`],
+    ["TEMPO", formatTime(data.t)],
     ["DATE", formatPassportDate(data.d)]
   ];
   fields.forEach(([label, value], index) => {
-    const y = 265 + index * 112;
-    context.fillStyle = "#92775d";
-    context.font = "700 17px Arial";
-    context.fillText(label, 685, y);
-    context.fillStyle = "#17233a";
-    fitCanvasText(context, value, 620, index === 0 ? 58 : 40);
-    context.fillText(value, 685, y + 49);
+    const column = index < 3 ? 0 : 1;
+    const row = index % 3;
+    const x = 660 + column * 390;
+    const y = 455 + row * 135;
+    context.fillStyle = "#8d795f";
+    context.font = "800 16px Arial";
+    context.fillText(label, x, y);
+    context.fillStyle = "#10395f";
+    fitCanvasText(context, value, 330, index === 0 ? 48 : 36);
+    context.fillText(value, x, y + 48);
+    context.fillStyle = "rgba(16,57,95,.13)";
+    context.fillRect(x, y + 66, 325, 2);
   });
 
   context.save();
-  context.translate(1287, 650);
-  context.rotate(-.16);
-  context.strokeStyle = "rgba(167,47,67,.78)";
+  context.translate(1290, 305);
+  context.rotate(-0.15);
+  context.strokeStyle = "rgba(217,67,80,.82)";
   context.lineWidth = 7;
   context.beginPath();
-  context.arc(0, 0, 116, 0, Math.PI * 2);
+  context.arc(0, 0, 98, 0, Math.PI * 2);
   context.stroke();
-  context.lineWidth = 3;
-  context.beginPath();
-  context.arc(0, 0, 96, 0, Math.PI * 2);
-  context.stroke();
-  context.fillStyle = "rgba(167,47,67,.8)";
+  context.fillStyle = "rgba(217,67,80,.86)";
   context.textAlign = "center";
-  context.font = "800 22px Arial";
-  context.fillText("MISSION", 0, -45);
-  context.font = "600 72px Georgia";
-  context.fillText("01", 0, 25);
-  context.font = "800 18px Arial";
-  context.fillText("ACCOMPLIE", 0, 58);
+  context.font = "800 17px Arial";
+  context.fillText("MISSION", 0, -37);
+  context.font = "600 58px Georgia";
+  context.fillText("01", 0, 22);
+  context.font = "800 15px Arial";
+  context.fillText("ACCOMPLIE", 0, 53);
   context.restore();
 
-  context.fillStyle = "#17233a";
-  context.font = "500 17px monospace";
-  context.fillText(passportMachineLine(data), 665, 865);
-  context.fillStyle = "#17447b";
-  context.fillRect(665, 891, 260, 12);
-  context.fillStyle = "#f4f0e5";
-  context.fillRect(925, 891, 260, 12);
-  context.fillStyle = "#d84a5c";
-  context.fillRect(1185, 891, 260, 12);
-
+  context.textAlign = "left";
+  context.fillStyle = "#10395f";
+  context.font = "500 18px monospace";
+  context.fillText(passportMachineLine(data), 165, 873);
+  context.fillStyle = "#1766a5";
+  context.fillRect(165, 896, 390, 13);
+  context.fillStyle = "#fffaf0";
+  context.fillRect(555, 896, 390, 13);
+  context.fillStyle = "#d94350";
+  context.fillRect(945, 896, 390, 13);
   return canvas;
 }
 
@@ -525,8 +1076,7 @@ function downloadPassport(data = state.passport) {
   const canvas = makePassportImage(data);
   const safeName = data.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "explorateur";
   const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent);
-
-  function startDownload(href, revoke = null) {
+  const startDownload = (href, revoke = null) => {
     const link = document.createElement("a");
     link.download = `Passaporto-Mission-Paris-${safeName}.png`;
     link.href = href;
@@ -536,12 +1086,11 @@ function downloadPassport(data = state.passport) {
     link.remove();
     if (revoke) setTimeout(revoke, 60000);
     const message = isAppleMobile
-      ? "L’immagine è aperta: tienila premuta per salvarla sul telefono."
+      ? "L’immagine è aperta: tienila premuta per salvarla."
       : "Passaporto PNG scaricato.";
     showToast(message);
     document.getElementById("downloadNote").textContent = message;
-  }
-
+  };
   if (canvas.toBlob) {
     canvas.toBlob(blob => {
       if (!blob) {
@@ -556,145 +1105,6 @@ function downloadPassport(data = state.passport) {
   }
 }
 
-function renderVocabulary() {
-  vocabularyGrid.innerHTML = "";
-  vocabulary.forEach((item, index) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = `vocab-card${state.learned.has(item.id) ? " seen" : ""}`;
-    card.style.setProperty("--item-color", item.hex);
-    card.setAttribute("aria-label", `Ascolta ${phrase(item)}`);
-    card.innerHTML = `
-      <span class="vocab-visual">${itemSVG(item.id)}</span>
-      <small>Mot ${String(index + 1).padStart(2, "0")}</small>
-      <strong>${phrase(item)}</strong>
-      <span class="translation">${item.italian}</span>
-      <span class="vocab-listen"><span>▶</span><span>Écouter</span></span>`;
-    card.addEventListener("click", () => learnWord(item, card));
-    vocabularyGrid.appendChild(card);
-  });
-}
-
-function learnWord(item, card) {
-  const firstTime = !state.learned.has(item.id);
-  state.learned.add(item.id);
-  card.classList.add("seen");
-  card.animate([{ transform: "translateY(-3px) scale(1)" }, { transform: "translateY(-3px) scale(1.025)" }, { transform: "translateY(-3px) scale(1)" }], { duration: 450 });
-  speak(phrase(item));
-  if (firstTime) updateLearningProgress();
-}
-
-function updateLearningProgress() {
-  const count = state.learned.size;
-  learnCount.textContent = count;
-  const missing = vocabulary.length - count;
-  startMissionButton.disabled = missing !== 0;
-  if (missing === 0) {
-    learnHint.textContent = "Parfait! La valigia è pronta.";
-    tone("good");
-  } else {
-    learnHint.textContent = `Scopri ancora ${missing} ${missing === 1 ? "parola" : "parole"}`;
-  }
-}
-
-function startMission() {
-  state.score = 0;
-  state.round = 0;
-  state.attempts = 0;
-  state.locked = false;
-  state.order = shuffle(vocabulary);
-  scoreValue.textContent = "0";
-  showScreen("mission");
-  renderRound();
-}
-
-function makeOptions(target) {
-  const sameItemWrongColor = { ...target, ...extraColors[Math.floor(Math.random() * extraColors.length)], decoy: true };
-  const others = shuffle(vocabulary.filter(item => item.id !== target.id)).slice(0, 2);
-  return shuffle([target, sameItemWrongColor, ...others]);
-}
-
-function renderRound() {
-  state.attempts = 0;
-  state.locked = false;
-  feedback.className = "feedback";
-  feedback.textContent = "";
-  const target = state.order[state.round];
-  targetPhrase.textContent = phrase(target);
-  roundLabel.textContent = `Objet ${state.round + 1} sur ${vocabulary.length}`;
-  missionProgress.style.width = `${(state.round / vocabulary.length) * 100}%`;
-  objectsGrid.innerHTML = "";
-
-  makeOptions(target).forEach((item, index) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "object-card";
-    card.draggable = true;
-    card.dataset.id = item.id;
-    card.dataset.color = item.color;
-    card.style.setProperty("--item-color", item.hex);
-    card.setAttribute("aria-label", `Scelta ${index + 1}: ${phrase(item)}`);
-    card.innerHTML = `${itemSVG(item.id)}<small>Objet ${String(index + 1).padStart(2, "0")}</small>`;
-    card.addEventListener("click", () => checkAnswer(item, card));
-    card.addEventListener("dragstart", event => {
-      card.classList.add("dragging");
-      event.dataTransfer.setData("text/plain", JSON.stringify({ id: item.id, color: item.color }));
-      event.dataTransfer.effectAllowed = "move";
-    });
-    card.addEventListener("dragend", () => card.classList.remove("dragging"));
-    objectsGrid.appendChild(card);
-  });
-
-  setTimeout(() => speak(phrase(target)), 470);
-}
-
-function checkAnswer(selection, card = null) {
-  if (state.locked) return;
-  const target = state.order[state.round];
-  state.attempts += 1;
-  const correct = selection.id === target.id && selection.color === target.color;
-
-  if (correct) {
-    state.locked = true;
-    const gained = state.attempts === 1 ? 200 : 120;
-    state.score += gained;
-    scoreValue.textContent = state.score;
-    card?.classList.add("correct");
-    suitcase.classList.add("received");
-    feedback.className = "feedback good show";
-    feedback.innerHTML = `<strong>Très bien!</strong> +${gained} points. Hai trovato ${phrase(target)}.`;
-    tone("good");
-    setTimeout(() => suitcase.classList.remove("received"), 650);
-    setTimeout(() => {
-      state.round += 1;
-      if (state.round >= vocabulary.length) finishMission();
-      else renderRound();
-    }, 1450);
-  } else {
-    card?.classList.add("wrong");
-    setTimeout(() => card?.classList.remove("wrong"), 500);
-    feedback.className = "feedback try show";
-    feedback.innerHTML = `<strong>Presque!</strong> Quasi. Guarda bene il colore e ascolta ancora.`;
-    tone("try");
-    setTimeout(() => speak(phrase(target)), 330);
-  }
-}
-
-function finishMission() {
-  missionProgress.style.width = "100%";
-  document.getElementById("finalScore").textContent = state.score;
-  state.passport = createPassportData();
-  populatePassport(state.passport, false);
-  renderPassportQr(state.passport);
-  showScreen("result");
-  tone("good");
-  launchConfetti();
-  try {
-    localStorage.setItem("missionParisLastPlayer", state.player);
-    localStorage.setItem("missionParisBest", String(Math.max(state.score, Number(localStorage.getItem("missionParisBest") || 0))));
-  } catch (_) { /* localStorage may be unavailable in private mode */ }
-}
-
 function launchConfetti() {
   const canvas = document.getElementById("confettiCanvas");
   const context = canvas.getContext("2d");
@@ -702,20 +1112,20 @@ function launchConfetti() {
   canvas.width = window.innerWidth * ratio;
   canvas.height = window.innerHeight * ratio;
   context.scale(ratio, ratio);
-  const colors = ["#e7b85c", "#d84a5c", "#315fa4", "#f2eee1", "#6bc48d"];
-  const pieces = Array.from({ length: 130 }, () => ({
+  const colors = ["#ffd34e", "#ed5b61", "#1766a5", "#ffffff", "#58c8a8"];
+  const pieces = Array.from({ length: 150 }, () => ({
     x: Math.random() * window.innerWidth,
-    y: -40 - Math.random() * window.innerHeight * .45,
-    w: 5 + Math.random() * 8,
-    h: 3 + Math.random() * 5,
-    speed: 2 + Math.random() * 4,
-    drift: -1.5 + Math.random() * 3,
+    y: -40 - Math.random() * window.innerHeight * 0.55,
+    w: 5 + Math.random() * 9,
+    h: 3 + Math.random() * 7,
+    speed: 2 + Math.random() * 4.5,
+    drift: -1.7 + Math.random() * 3.4,
     spin: Math.random() * Math.PI,
-    spinSpeed: -.15 + Math.random() * .3,
+    spinSpeed: -0.15 + Math.random() * 0.3,
     color: colors[Math.floor(Math.random() * colors.length)]
   }));
   let frame = 0;
-  function draw() {
+  const draw = () => {
     context.clearRect(0, 0, window.innerWidth, window.innerHeight);
     pieces.forEach(piece => {
       piece.y += piece.speed;
@@ -729,37 +1139,38 @@ function launchConfetti() {
       context.restore();
     });
     frame += 1;
-    if (frame < 240) requestAnimationFrame(draw);
+    if (frame < 250) requestAnimationFrame(draw);
     else context.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  }
+  };
   requestAnimationFrame(draw);
 }
 
 function resetExperience() {
+  stopTimer();
   clearPassportUrl();
-  state.learned.clear();
   state.score = 0;
-  state.round = 0;
+  state.puzzleIndex = 0;
+  state.digits = [];
+  state.currentPenalty = 0;
+  state.hintUsed = false;
   state.locked = false;
+  state.greetingRound = 0;
+  state.remaining = ESCAPE_SECONDS;
+  state.codeEntry = "";
   state.passport = null;
-  scoreValue.textContent = "0";
   document.getElementById("playerName").value = "";
-  renderVocabulary();
-  updateLearningProgress();
+  document.getElementById("codeMessage").style.color = "";
+  document.querySelector(".control-box").classList.remove("unlocked");
+  updateTimer();
   showScreen("home");
 }
 
-document.querySelectorAll("[data-go]").forEach(button => {
-  button.addEventListener("click", () => {
-    const destination = button.dataset.go;
-    if (destination === "name") activateImmersiveMode();
-    if (destination === "learn") renderVocabulary();
-    showScreen(destination);
-    if (destination === "name") setTimeout(() => document.getElementById("playerName").focus(), 450);
-  });
+document.getElementById("beginButton").addEventListener("click", () => {
+  startMusic();
+  requestFullscreen();
+  showScreen("name");
+  window.setTimeout(() => document.getElementById("playerName").focus(), 350);
 });
-
-document.querySelectorAll("[data-action='home']").forEach(button => button.addEventListener("click", resetExperience));
 
 document.getElementById("nameForm").addEventListener("submit", event => {
   event.preventDefault();
@@ -774,70 +1185,65 @@ document.getElementById("nameForm").addEventListener("submit", event => {
   state.player = cleaned;
   updatePlayerName();
   showScreen("briefing");
-  setTimeout(() => speak(`Bonjour ${state.player}. Je m’appelle Élise.`), 650);
+  window.setTimeout(() => speak(`Bonjour ${state.player}. Je m’appelle Élise.`), 450);
 });
 
-startMissionButton.addEventListener("click", startMission);
-document.getElementById("repeatPrompt").addEventListener("click", () => speak(phrase(state.order[state.round])));
-document.getElementById("replayButton").addEventListener("click", startMission);
-document.getElementById("printButton").addEventListener("click", () => window.print());
+document.getElementById("openTrainingButton").addEventListener("click", () => {
+  showScreen("training");
+});
+document.getElementById("listenAllButton").addEventListener("click", listenToAllWords);
+document.getElementById("startEscapeButton").addEventListener("click", startEscape);
+document.getElementById("speakTipButton").addEventListener("click", () => speak(puzzles[state.puzzleIndex].speech));
+hintButton.addEventListener("click", useHint);
+
+document.getElementById("clearCodeButton").addEventListener("click", () => {
+  state.codeEntry = "";
+  document.getElementById("codeMessage").textContent = "";
+  renderCodeDisplay();
+});
 document.getElementById("downloadPassportLocal").addEventListener("click", () => downloadPassport());
 document.getElementById("downloadPhonePassport").addEventListener("click", () => downloadPassport());
-document.getElementById("enterMissionButton").addEventListener("click", () => {
-  clearPassportUrl();
-  resetExperience();
-});
+document.getElementById("replayButton").addEventListener("click", resetExperience);
+document.getElementById("enterMissionButton").addEventListener("click", resetExperience);
+document.querySelectorAll("[data-action='home']").forEach(button => button.addEventListener("click", resetExperience));
 
+musicButton.addEventListener("click", toggleMusic);
+document.getElementById("volumeSlider").addEventListener("input", event => {
+  state.volume = Number(event.currentTarget.value) / 100;
+  if (state.volume > 0 && !state.musicOn) {
+    state.musicOn = true;
+    musicButton.setAttribute("aria-pressed", "true");
+    musicButton.setAttribute("aria-label", "Disattiva musica");
+    document.getElementById("musicIcon").textContent = "♫";
+  }
+  startMusic();
+  setMusicLevel();
+});
 fullscreenButton.addEventListener("click", () => {
-  startBackgroundMusic();
+  startMusic();
   toggleFullscreen();
 });
-
-soundButton.addEventListener("click", event => {
-  state.sound = !state.sound;
-  event.currentTarget.setAttribute("aria-pressed", String(state.sound));
-  event.currentTarget.setAttribute("aria-label", state.sound ? "Disattiva suoni" : "Attiva suoni");
-  document.getElementById("soundIcon").textContent = state.sound ? "♫" : "×";
-  if (state.sound) {
-    startBackgroundMusic();
-  } else {
-    pauseBackgroundMusic();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  }
-  showToast(state.sound ? "Musica, voce ed effetti attivi" : "Audio disattivato");
-});
-
-suitcase.addEventListener("dragover", event => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-  suitcase.classList.add("drag-over");
-});
-suitcase.addEventListener("dragleave", () => suitcase.classList.remove("drag-over"));
-suitcase.addEventListener("drop", event => {
-  event.preventDefault();
-  suitcase.classList.remove("drag-over");
-  try {
-    const choice = JSON.parse(event.dataTransfer.getData("text/plain"));
-    const card = [...objectsGrid.querySelectorAll(".object-card")].find(element => element.dataset.id === choice.id && element.dataset.color === choice.color);
-    checkAnswer(choice, card);
-  } catch (_) {
-    showToast("Trascina una delle carte nella valigia.");
-  }
-});
-suitcase.addEventListener("click", () => showToast("Trascina qui una carta oppure tocca direttamente l’oggetto."));
-
-window.addEventListener("keydown", event => {
-  if (event.key.toLowerCase() === "r" && !document.getElementById("screen-mission").hidden) speak(phrase(state.order[state.round]));
-});
-
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.dataset.screen === "code") {
+    state.codeEntry = "";
+    renderCodeDisplay();
+  }
+});
 
-renderVocabulary();
-updateLearningProgress();
+renderTraining();
+updateTimer();
 updateFullscreenButton();
-openPassportFromUrl();
+updatePlayerName();
+if (!openPassportFromUrl()) showScreen("home");
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.addEventListener?.("voiceschanged", chooseFrenchVoice);
+}
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=4", { updateViaCache: "none" }).catch(() => {}));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js?v=5", { updateViaCache: "none" }).catch(() => {});
+  });
 }

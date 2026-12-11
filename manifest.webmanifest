@@ -1,15 +1,15 @@
 {
-  "name": "Mission Paris – Première aventure",
+  "name": "Mission Paris – Escape room",
   "short_name": "Mission Paris",
-  "description": "Un viaggio interattivo per scoprire le prime parole in francese.",
+  "description": "Un'escape room a Parigi per scoprire le prime parole in francese.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#050b18",
-  "theme_color": "#071326",
+  "background_color": "#d9eff6",
+  "theme_color": "#1766a5",
   "icons": [
     { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

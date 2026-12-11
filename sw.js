@@ -1,12 +1,13 @@
-const CACHE = "mission-paris-v4";
+const CACHE = "mission-paris-v5-escape";
 const ASSETS = [
   "./",
   "index.html",
-  "style.css?v=3",
-  "qr.js?v=3",
-  "app.js?v=4",
-  "manifest.webmanifest?v=3",
-  "assets/elise.svg",
+  "style.css?v=5",
+  "qr.js?v=5",
+  "app.js?v=5",
+  "manifest.webmanifest?v=5",
+  "assets/elise-realistic.webp",
+  "assets/paris-sunny.webp",
   "assets/icon.svg"
 ];
 
