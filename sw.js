@@ -1,10 +1,10 @@
-const CACHE = "mission-paris-v3";
+const CACHE = "mission-paris-v4";
 const ASSETS = [
   "./",
   "index.html",
   "style.css?v=3",
   "qr.js?v=3",
-  "app.js?v=3",
+  "app.js?v=4",
   "manifest.webmanifest?v=3",
   "assets/elise.svg",
   "assets/icon.svg"
