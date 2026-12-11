@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" role="img" aria-labelledby="title desc">
+  <title id="title">Élise, giovane guida parigina</title>
+  <desc id="desc">Illustrazione elegante di una ragazzina con basco rosso e foulard blu.</desc>
+  <defs>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#163d70"/><stop offset="1" stop-color="#071b38"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe4ca"/><stop offset="1" stop-color="#e9b38e"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4a2d2b"/><stop offset="1" stop-color="#1d1418"/></linearGradient>
+    <linearGradient id="beret" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e35b68"/><stop offset="1" stop-color="#8d2033"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <ellipse cx="300" cy="711" rx="173" ry="25" fill="#020813" opacity=".35" filter="url(#soft)"/>
+  <path d="M169 698c14-137 39-224 90-273l81-2c56 48 78 145 91 275z" fill="url(#coat)"/>
+  <path d="M271 419h62l25 67-56 57-59-54z" fill="#f4d8bd"/>
+  <path d="M247 459c26 31 76 35 109-1l25 30-45 58 37 151H220l41-152-42-57z" fill="#f3eee1"/>
+  <path d="M241 464l61 70 59-73 32 30-50 74-41-22-39 22-52-77z" fill="#c53a4c"/>
+  <path d="M260 550h83l21 148H238z" fill="url(#coat)" opacity=".97"/>
+  <path d="M200 509c-19 45-30 106-31 185h58l36-151zM399 509c19 45 30 106 31 185h-58l-35-151z" fill="url(#coat)"/>
+  <path d="M182 693c0-15 12-28 27-28s27 13 27 28zM363 693c0-15 12-28 27-28s27 13 27 28z" fill="url(#skin)"/>
+  <path d="M186 687c16 9 31 9 46 0v15h-47zM367 687c16 9 31 9 46 0v15h-47z" fill="#e6b18c"/>
+  <path d="M174 253c0-109 52-179 130-179 85 0 139 71 131 185-3 39-11 93-36 145-18 37-54 74-99 74-47 0-84-35-103-72-27-51-23-111-23-153z" fill="url(#hair)"/>
+  <path d="M207 255c2-91 44-139 96-139 59 0 102 53 99 139-1 67-26 161-101 161-72 0-96-92-94-161z" fill="url(#skin)"/>
+  <path d="M203 235c21-4 44-28 58-62 17 31 73 60 141 69-2-83-43-132-100-132-55 0-95 45-99 125z" fill="url(#hair)"/>
+  <path d="M204 238c-22-4-31 15-24 41 6 23 19 34 35 26M399 239c22-4 31 15 24 41-6 23-19 34-35 26" fill="url(#skin)"/>
+  <path d="M223 205c22 8 52-9 68-34 25 30 59 46 105 53" fill="none" stroke="#6c4540" stroke-width="8" stroke-linecap="round" opacity=".45"/>
+  <path d="M236 264c11-10 29-11 41-1M326 263c12-10 30-9 40 2" fill="none" stroke="#49312f" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="257" cy="278" rx="8" ry="10" fill="#25324a"/><ellipse cx="347" cy="278" rx="8" ry="10" fill="#25324a"/>
+  <circle cx="260" cy="275" r="2.5" fill="white"/><circle cx="350" cy="275" r="2.5" fill="white"/>
+  <path d="M299 281c-2 17-8 30-2 35 6 4 14 2 19-1" fill="none" stroke="#c58e74" stroke-width="4" stroke-linecap="round"/>
+  <path d="M269 344c20 17 47 17 67-1" fill="none" stroke="#a9424e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M235 319c11 5 21 5 31 0M338 320c10 5 20 5 30 0" fill="none" stroke="#d99684" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+  <path d="M245 125c-15-39 16-75 62-79 51-5 93 23 99 59-35-11-104-6-161 20z" fill="url(#beret)"/>
+  <path d="M240 125c48-28 115-31 169-17-2 15-13 22-28 23-50-14-96-8-141 16z" fill="#8f2335"/>
+  <path d="M320 49c-2-15 5-27 19-35 5 15 2 29-8 41" fill="#aa2c3e"/>
+  <path d="M188 397c17 44 59 70 111 70 55 0 98-30 113-74" fill="none" stroke="#172744" stroke-width="17" stroke-linecap="round"/>
+  <path d="M218 410c24 25 52 38 84 39 34 0 63-14 85-41" fill="none" stroke="#e9b957" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <circle cx="297" cy="610" r="4" fill="#e5b75b"/><circle cx="297" cy="646" r="4" fill="#e5b75b"/>
+  <path d="M286 543v155M317 543v155" stroke="#e7edf5" stroke-width="2" opacity=".16"/>
+</svg>
