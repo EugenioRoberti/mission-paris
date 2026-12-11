@@ -23,6 +23,8 @@ const state = {
   attempts: 0,
   locked: false,
   sound: true,
+  musicStarted: false,
+  passport: null,
   order: []
 };
 
@@ -40,6 +42,26 @@ const targetPhrase = document.getElementById("targetPhrase");
 const missionProgress = document.getElementById("missionProgress");
 const roundLabel = document.getElementById("roundLabel");
 const toast = document.getElementById("toast");
+const soundButton = document.getElementById("soundButton");
+const fullscreenButton = document.getElementById("fullscreenButton");
+
+let audioContext = null;
+let musicMaster = null;
+let effectsMaster = null;
+let musicTimer = null;
+let nextBarTime = 0;
+let musicBar = 0;
+
+const parisWaltz = [
+  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 659.25, 698.46] },
+  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [659.25, 587.33, 554.37] },
+  { bass: 130.81, chord: [261.63, 329.63, 392.00], melody: [523.25, 587.33, 659.25] },
+  { bass: 98.00, chord: [293.66, 349.23, 392.00], melody: [587.33, 523.25, 493.88] },
+  { bass: 116.54, chord: [233.08, 293.66, 349.23], melody: [466.16, 523.25, 587.33] },
+  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [554.37, 493.88, 440.00] },
+  { bass: 146.83, chord: [293.66, 349.23, 440.00], melody: [587.33, 698.46, 659.25] },
+  { bass: 110.00, chord: [277.18, 329.63, 392.00], melody: [587.33, 554.37, 523.25] }
+];
 
 function phrase(item) {
   return `${item.article}${item.article === "l’" ? "" : " "}${item.noun} ${item.color}`;
@@ -83,6 +105,134 @@ function updatePlayerName() {
   });
 }
 
+function ensureAudioContext() {
+  if (audioContext) return audioContext;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  audioContext = new AudioCtx();
+  musicMaster = audioContext.createGain();
+  effectsMaster = audioContext.createGain();
+  musicMaster.gain.value = state.sound ? .78 : 0;
+  effectsMaster.gain.value = .9;
+  musicMaster.connect(audioContext.destination);
+  effectsMaster.connect(audioContext.destination);
+  return audioContext;
+}
+
+function scheduleNote(frequency, start, duration, volume, type = "sine", destination = musicMaster) {
+  if (!audioContext || !destination) return;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  if (type === "triangle") {
+    oscillator.detune.setValueAtTime(-4, start);
+    oscillator.detune.linearRampToValueAtTime(4, start + duration);
+  }
+  envelope.gain.setValueAtTime(.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(volume, start + .055);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+  oscillator.connect(envelope).connect(destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration + .04);
+}
+
+function scheduleWaltzBar(bar, start) {
+  const beat = 60 / 84;
+  scheduleNote(bar.bass, start, beat * .88, .036, "sine");
+  bar.melody.forEach((note, index) => scheduleNote(note, start + beat * index, beat * .78, .019, "triangle"));
+  [1, 2].forEach(beatIndex => {
+    bar.chord.forEach(note => scheduleNote(note, start + beat * beatIndex, beat * .56, .0065, "sine"));
+  });
+}
+
+function fillMusicQueue() {
+  if (!audioContext || !state.sound || !state.musicStarted) return;
+  const barLength = (60 / 84) * 3;
+  while (nextBarTime < audioContext.currentTime + 3.2) {
+    scheduleWaltzBar(parisWaltz[musicBar % parisWaltz.length], nextBarTime);
+    nextBarTime += barLength;
+    musicBar += 1;
+  }
+}
+
+function startBackgroundMusic() {
+  if (!state.sound) return;
+  const context = ensureAudioContext();
+  if (!context) {
+    showToast("La musica non è supportata da questo browser.");
+    return;
+  }
+  context.resume().catch(() => {});
+  state.musicStarted = true;
+  soundButton.dataset.music = "playing";
+  musicMaster.gain.cancelScheduledValues(context.currentTime);
+  musicMaster.gain.setValueAtTime(Math.max(.0001, musicMaster.gain.value), context.currentTime);
+  musicMaster.gain.linearRampToValueAtTime(.78, context.currentTime + .45);
+  if (!musicTimer) {
+    nextBarTime = context.currentTime + .08;
+    fillMusicQueue();
+    musicTimer = window.setInterval(fillMusicQueue, 700);
+  }
+}
+
+function pauseBackgroundMusic() {
+  soundButton.dataset.music = "paused";
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+  if (audioContext && musicMaster) {
+    musicMaster.gain.cancelScheduledValues(audioContext.currentTime);
+    musicMaster.gain.setValueAtTime(Math.max(.0001, musicMaster.gain.value), audioContext.currentTime);
+    musicMaster.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + .3);
+  }
+}
+
+function isFullscreen() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function updateFullscreenButton() {
+  const active = isFullscreen();
+  fullscreenButton.setAttribute("aria-pressed", String(active));
+  fullscreenButton.setAttribute("aria-label", active ? "Esci dallo schermo intero" : "Attiva schermo intero");
+  document.getElementById("fullscreenIcon").textContent = active ? "↙" : "⛶";
+}
+
+function requestFullscreen() {
+  if (isFullscreen()) return;
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!request) {
+    showToast("Su questo telefono usa «Aggiungi alla schermata Home» per la modalità a tutto schermo.");
+    return;
+  }
+  try {
+    const result = request.call(root);
+    if (result?.catch) result.catch(() => showToast("Tocca il pulsante ⛶ per lo schermo intero."));
+  } catch (_) {
+    showToast("Tocca il pulsante ⛶ per lo schermo intero.");
+  }
+}
+
+function toggleFullscreen() {
+  if (!isFullscreen()) {
+    requestFullscreen();
+    return;
+  }
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  if (exit) {
+    const result = exit.call(document);
+    if (result?.catch) result.catch(() => {});
+  }
+}
+
+function activateImmersiveMode() {
+  requestFullscreen();
+  startBackgroundMusic();
+}
+
 function speak(text, after = null) {
   if (!state.sound || !("speechSynthesis" in window)) {
     if (after) after();
@@ -101,23 +251,14 @@ function speak(text, after = null) {
 }
 
 function tone(kind = "good") {
-  if (!state.sound || !("AudioContext" in window || "webkitAudioContext" in window)) return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  const context = new AudioCtx();
+  if (!state.sound) return;
+  const context = ensureAudioContext();
+  if (!context || !effectsMaster) return;
+  context.resume().catch(() => {});
   const notes = kind === "good" ? [523.25, 659.25, 783.99] : [220, 196];
   notes.forEach((frequency, index) => {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = kind === "good" ? "sine" : "triangle";
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0, context.currentTime + index * .11);
-    gain.gain.linearRampToValueAtTime(.08, context.currentTime + index * .11 + .02);
-    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + index * .11 + .34);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(context.currentTime + index * .11);
-    oscillator.stop(context.currentTime + index * .11 + .36);
+    scheduleNote(frequency, context.currentTime + index * .11, .34, .075, kind === "good" ? "sine" : "triangle", effectsMaster);
   });
-  setTimeout(() => context.close(), 900);
 }
 
 function showToast(message) {
@@ -125,6 +266,276 @@ function showToast(message) {
   toast.classList.add("show");
   clearTimeout(showToast.timeout);
   showToast.timeout = setTimeout(() => toast.classList.remove("show"), 2400);
+}
+
+function localDateStamp(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatPassportDate(stamp) {
+  const [year, month, day] = stamp.split("-");
+  return `${day}.${month}.${year}`;
+}
+
+function newPassportCode() {
+  if (window.crypto?.getRandomValues) {
+    const value = window.crypto.getRandomValues(new Uint32Array(1))[0];
+    return value.toString(36).toUpperCase().padStart(6, "0").slice(-6);
+  }
+  return Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0");
+}
+
+function createPassportData() {
+  return {
+    n: state.player,
+    s: state.score,
+    d: localDateStamp(),
+    c: newPassportCode()
+  };
+}
+
+function encodePassportData(data) {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let binary = "";
+  bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodePassportData(token) {
+  const base64 = token.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(token.length / 4) * 4, "=");
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  const name = String(parsed.n || "").trim().replace(/\s+/g, " ").slice(0, 18);
+  const score = Number(parsed.s);
+  const date = String(parsed.d || "");
+  const code = String(parsed.c || "").toUpperCase();
+  if (name.length < 2 || !Number.isFinite(score) || score < 0 || score > 1000 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[A-Z0-9]{6}$/.test(code)) {
+    throw new Error("Dati del passaporto non validi");
+  }
+  return { n: name, s: Math.round(score), d: date, c: code };
+}
+
+function passportMachineLine(data) {
+  const safeName = data.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]+/g, "<");
+  return `MP<<${safeName}<<${data.c}<<${data.d.replace(/-/g, "")}`;
+}
+
+function buildPassportUrl(data) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("passport", encodePassportData(data));
+  return url.toString();
+}
+
+function populatePassport(data, mobile = false) {
+  state.player = data.n;
+  state.score = data.s;
+  state.passport = data;
+  updatePlayerName();
+  const line = passportMachineLine(data);
+  if (mobile) {
+    document.getElementById("mobilePassportScore").textContent = `${data.s} points`;
+    document.getElementById("mobilePassportDate").textContent = formatPassportDate(data.d);
+    document.getElementById("mobilePassportCode").textContent = line;
+  } else {
+    document.getElementById("passportScore").textContent = `${data.s} points`;
+    document.getElementById("passportMachineCode").textContent = line;
+  }
+}
+
+function renderPassportQr(data) {
+  const url = buildPassportUrl(data);
+  document.getElementById("passportDirectLink").href = url;
+  try {
+    window.MissionQr.render(document.getElementById("passportQr"), url, {
+      scale: 6,
+      foreground: "#071326",
+      background: "#ffffff"
+    });
+  } catch (_) {
+    document.getElementById("passportQr").hidden = true;
+    showToast("QR non disponibile: usa il collegamento al passaporto digitale.");
+  }
+}
+
+function clearPassportUrl() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("passport")) return;
+  url.searchParams.delete("passport");
+  history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function openPassportFromUrl() {
+  const token = new URLSearchParams(window.location.search).get("passport");
+  if (!token) return false;
+  try {
+    const data = decodePassportData(token);
+    populatePassport(data, true);
+    showScreen("passport");
+    return true;
+  } catch (_) {
+    clearPassportUrl();
+    showToast("Il QR code non contiene un passaporto valido.");
+    return false;
+  }
+}
+
+function roundedRect(context, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+function fitCanvasText(context, text, maxWidth, startingSize, family = "Georgia") {
+  let size = startingSize;
+  do {
+    context.font = `600 ${size}px ${family}`;
+    size -= 2;
+  } while (context.measureText(text).width > maxWidth && size > 22);
+}
+
+function makePassportImage(data) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1600;
+  canvas.height = 1000;
+  const context = canvas.getContext("2d");
+
+  const background = context.createLinearGradient(0, 0, 1600, 1000);
+  background.addColorStop(0, "#071326");
+  background.addColorStop(1, "#030914");
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.shadowColor = "rgba(0,0,0,.45)";
+  context.shadowBlur = 42;
+  roundedRect(context, 70, 65, 1460, 870, 34);
+  context.fillStyle = "#e9dfc5";
+  context.fill();
+  context.shadowBlur = 0;
+
+  roundedRect(context, 70, 65, 525, 870, 34);
+  const cover = context.createLinearGradient(70, 65, 595, 935);
+  cover.addColorStop(0, "#982f43");
+  cover.addColorStop(1, "#531321");
+  context.fillStyle = cover;
+  context.fill();
+
+  context.strokeStyle = "rgba(232,201,132,.72)";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.arc(332, 197, 50, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#e8c984";
+  context.textAlign = "center";
+  context.font = "600 30px Georgia";
+  context.fillText("MP", 332, 208);
+  context.font = "500 22px Arial";
+  context.fillText("P A S S E P O R T", 332, 312);
+
+  context.save();
+  context.translate(332, 510);
+  context.strokeStyle = "#e8c984";
+  context.lineWidth = 7;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(0, -135); context.lineTo(-74, 145);
+  context.moveTo(0, -135); context.lineTo(74, 145);
+  context.moveTo(-44, 5); context.lineTo(44, 5);
+  context.moveTo(-63, 76); context.lineTo(63, 76);
+  context.moveTo(-98, 145); context.lineTo(98, 145);
+  context.stroke();
+  context.restore();
+
+  context.font = "600 38px Georgia";
+  context.fillText("MISSION PARIS", 332, 748);
+  context.font = "600 14px Arial";
+  context.fillText("RÉPUBLIQUE DES EXPLORATEURS", 332, 790);
+
+  context.textAlign = "left";
+  context.fillStyle = "#17233a";
+  context.font = "500 23px Arial";
+  context.fillText("MISSION PARIS  ·  PREMIÈRE AVENTURE", 665, 146);
+  context.fillStyle = "#a72f43";
+  context.fillRect(665, 174, 780, 7);
+
+  const fields = [
+    ["PRÉNOM", data.n],
+    ["TITRE", "Petit explorateur de Paris"],
+    ["MISSION", "La valise magique"],
+    ["SCORE", `${data.s} points`],
+    ["DATE", formatPassportDate(data.d)]
+  ];
+  fields.forEach(([label, value], index) => {
+    const y = 265 + index * 112;
+    context.fillStyle = "#92775d";
+    context.font = "700 17px Arial";
+    context.fillText(label, 685, y);
+    context.fillStyle = "#17233a";
+    fitCanvasText(context, value, 620, index === 0 ? 58 : 40);
+    context.fillText(value, 685, y + 49);
+  });
+
+  context.save();
+  context.translate(1287, 650);
+  context.rotate(-.16);
+  context.strokeStyle = "rgba(167,47,67,.78)";
+  context.lineWidth = 7;
+  context.beginPath();
+  context.arc(0, 0, 116, 0, Math.PI * 2);
+  context.stroke();
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(0, 0, 96, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "rgba(167,47,67,.8)";
+  context.textAlign = "center";
+  context.font = "800 22px Arial";
+  context.fillText("MISSION", 0, -45);
+  context.font = "600 72px Georgia";
+  context.fillText("01", 0, 25);
+  context.font = "800 18px Arial";
+  context.fillText("ACCOMPLIE", 0, 58);
+  context.restore();
+
+  context.fillStyle = "#17233a";
+  context.font = "500 17px monospace";
+  context.fillText(passportMachineLine(data), 665, 865);
+  context.fillStyle = "#17447b";
+  context.fillRect(665, 891, 260, 12);
+  context.fillStyle = "#f4f0e5";
+  context.fillRect(925, 891, 260, 12);
+  context.fillStyle = "#d84a5c";
+  context.fillRect(1185, 891, 260, 12);
+
+  return canvas;
+}
+
+function downloadPassport(data = state.passport) {
+  if (!data) return;
+  const canvas = makePassportImage(data);
+  const link = document.createElement("a");
+  const safeName = data.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "explorateur";
+  link.download = `Passaporto-Mission-Paris-${safeName}.png`;
+  link.href = canvas.toDataURL("image/png");
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) link.target = "_blank";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  const message = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    ? "L’immagine è aperta: tienila premuta per salvarla sul telefono."
+    : "Passaporto PNG scaricato.";
+  showToast(message);
+  document.getElementById("downloadNote").textContent = message;
 }
 
 function renderVocabulary() {
@@ -254,6 +665,9 @@ function checkAnswer(selection, card = null) {
 function finishMission() {
   missionProgress.style.width = "100%";
   document.getElementById("finalScore").textContent = state.score;
+  state.passport = createPassportData();
+  populatePassport(state.passport, false);
+  renderPassportQr(state.passport);
   showScreen("result");
   tone("good");
   launchConfetti();
@@ -304,10 +718,12 @@ function launchConfetti() {
 }
 
 function resetExperience() {
+  clearPassportUrl();
   state.learned.clear();
   state.score = 0;
   state.round = 0;
   state.locked = false;
+  state.passport = null;
   scoreValue.textContent = "0";
   document.getElementById("playerName").value = "";
   renderVocabulary();
@@ -318,6 +734,7 @@ function resetExperience() {
 document.querySelectorAll("[data-go]").forEach(button => {
   button.addEventListener("click", () => {
     const destination = button.dataset.go;
+    if (destination === "name") activateImmersiveMode();
     if (destination === "learn") renderVocabulary();
     showScreen(destination);
     if (destination === "name") setTimeout(() => document.getElementById("playerName").focus(), 450);
@@ -346,14 +763,30 @@ startMissionButton.addEventListener("click", startMission);
 document.getElementById("repeatPrompt").addEventListener("click", () => speak(phrase(state.order[state.round])));
 document.getElementById("replayButton").addEventListener("click", startMission);
 document.getElementById("printButton").addEventListener("click", () => window.print());
+document.getElementById("downloadPassportLocal").addEventListener("click", () => downloadPassport());
+document.getElementById("downloadPhonePassport").addEventListener("click", () => downloadPassport());
+document.getElementById("enterMissionButton").addEventListener("click", () => {
+  clearPassportUrl();
+  resetExperience();
+});
 
-document.getElementById("soundButton").addEventListener("click", event => {
+fullscreenButton.addEventListener("click", () => {
+  startBackgroundMusic();
+  toggleFullscreen();
+});
+
+soundButton.addEventListener("click", event => {
   state.sound = !state.sound;
   event.currentTarget.setAttribute("aria-pressed", String(state.sound));
   event.currentTarget.setAttribute("aria-label", state.sound ? "Disattiva suoni" : "Attiva suoni");
-  document.getElementById("soundIcon").textContent = state.sound ? "♪" : "×";
-  if (!state.sound && "speechSynthesis" in window) window.speechSynthesis.cancel();
-  showToast(state.sound ? "Audio attivo" : "Audio disattivato");
+  document.getElementById("soundIcon").textContent = state.sound ? "♫" : "×";
+  if (state.sound) {
+    startBackgroundMusic();
+  } else {
+    pauseBackgroundMusic();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+  showToast(state.sound ? "Musica, voce ed effetti attivi" : "Audio disattivato");
 });
 
 suitcase.addEventListener("dragover", event => {
@@ -379,9 +812,14 @@ window.addEventListener("keydown", event => {
   if (event.key.toLowerCase() === "r" && !document.getElementById("screen-mission").hidden) speak(phrase(state.order[state.round]));
 });
 
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+
 renderVocabulary();
 updateLearningProgress();
+updateFullscreenButton();
+openPassportFromUrl();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
 }

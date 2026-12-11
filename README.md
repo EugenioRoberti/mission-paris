@@ -9,7 +9,10 @@ Prototipo di web app per un open day di francese destinato a bambini di 10 anni 
 - personalizzazione con il nome del visitatore;
 - fase di scoperta con immagini e pronuncia francese;
 - missione interattiva “La valise magique” con trascinamento e uso touch;
-- punteggio, coriandoli e passaporto finale stampabile;
+- colonna sonora originale in stile valzer parigino, voce ed effetti sonori;
+- modalità a schermo intero attivata con il pulsante “Commencer”;
+- punteggio, coriandoli e passaporto finale stampabile o scaricabile in PNG;
+- QR code personale per trasferire il passaporto dal PC al telefono;
 - modalità installabile e funzionamento offline dopo il primo caricamento.
 
 ## Prova in locale
@@ -36,6 +39,6 @@ Poi apri `http://localhost:8000`.
 
 L'app sarà disponibile all'indirizzo indicato da GitHub Pages.
 
-## Nota sull'audio
+## Note su audio e schermo intero
 
-La pronuncia usa la sintesi vocale del dispositivo (`fr-FR`), quindi la voce può cambiare leggermente tra Chrome, Edge, Android e iPad.
+Per rispettare le regole dei browser, la musica e lo schermo intero si attivano con il primo clic su **Commencer**. La pronuncia usa la sintesi vocale del dispositivo (`fr-FR`), quindi la voce può cambiare leggermente tra Chrome, Edge, Android e iPad.

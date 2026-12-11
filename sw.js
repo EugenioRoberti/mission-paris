@@ -1,8 +1,9 @@
-const CACHE = "mission-paris-v1";
+const CACHE = "mission-paris-v2";
 const ASSETS = [
   "./",
   "index.html",
   "style.css",
+  "qr.js",
   "app.js",
   "manifest.webmanifest",
   "assets/elise.svg",
@@ -23,6 +24,16 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).then(response => {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put("./", copy));
+        return response;
+      }).catch(() => caches.match("./").then(cached => cached || caches.match("index.html")))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
       const copy = response.clone();
