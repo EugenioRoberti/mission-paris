@@ -3,87 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071326">
-  <meta name="description" content="Mission Paris: scopri le tue prime parole in francese con Élise.">
-  <title>Mission Paris</title>
-  <link rel="manifest" href="manifest.webmanifest?v=3">
-  <link rel="stylesheet" href="style.css?v=3">
+  <meta name="theme-color" content="#1766a5">
+  <meta name="description" content="Mission Paris: una escape room a Parigi per scoprire le prime parole in francese.">
+  <title>Mission Paris · Escape room</title>
+  <link rel="manifest" href="manifest.webmanifest?v=5">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
-<body>
-  <div class="film-grain" aria-hidden="true"></div>
-  <div class="skyline" aria-hidden="true">
-    <span class="building b1"></span><span class="building b2"></span>
-    <span class="building b3"></span><span class="building b4"></span>
-    <span class="building b5"></span><span class="building b6"></span>
-  </div>
+<body data-screen="home">
+  <div class="paris-background" aria-hidden="true"></div>
+  <div class="color-wash" aria-hidden="true"></div>
 
   <header class="topbar">
     <button class="brand" type="button" data-action="home" aria-label="Torna all'inizio">
-      <span class="brand-mark">MP</span>
-      <span><strong>Mission Paris</strong><small>Première aventure</small></span>
+      <span class="brand-seal">MP</span>
+      <span class="brand-copy"><strong>Mission Paris</strong><small>Escape room · débutants</small></span>
     </button>
+
+    <nav class="route-progress" id="routeProgress" aria-label="Percorso dell'escape room" hidden>
+      <span class="route-stop" data-stop="0"><b>1</b><small>Couleurs</small></span>
+      <i></i>
+      <span class="route-stop" data-stop="1"><b>2</b><small>Valise</small></span>
+      <i></i>
+      <span class="route-stop" data-stop="2"><b>3</b><small>Bonjour</small></span>
+      <i></i>
+      <span class="route-stop" data-stop="3"><b>4</b><small>Métro</small></span>
+    </nav>
+
     <div class="top-actions">
-      <div class="score-pill" id="scorePill" hidden>
-        <span aria-hidden="true">✦</span><strong id="scoreValue">0</strong><span>points</span>
+      <div class="timer-pill" id="timerPill" hidden aria-label="Tempo rimasto">
+        <span aria-hidden="true">⏱</span><strong id="timerValue">12:00</strong>
       </div>
-      <button class="icon-button" id="fullscreenButton" type="button" aria-label="Attiva schermo intero" aria-pressed="false">
-        <span id="fullscreenIcon" aria-hidden="true">⛶</span>
+      <label class="volume-control" title="Volume musica">
+        <span aria-hidden="true">♫</span>
+        <input id="volumeSlider" type="range" min="0" max="100" value="72" aria-label="Volume musica">
+      </label>
+      <button class="utility-button" id="musicButton" type="button" aria-label="Disattiva musica" aria-pressed="true">
+        <span id="musicIcon" aria-hidden="true">♫</span><span class="utility-label">Musique</span>
       </button>
-      <button class="icon-button" id="soundButton" type="button" aria-label="Disattiva suoni" aria-pressed="true">
-        <span id="soundIcon" aria-hidden="true">♫</span>
+      <button class="utility-button square" id="fullscreenButton" type="button" aria-label="Attiva schermo intero" aria-pressed="false">
+        <span id="fullscreenIcon" aria-hidden="true">⛶</span>
       </button>
     </div>
   </header>
 
   <main id="app">
-    <section class="screen active" id="screen-home" aria-labelledby="homeTitle">
-      <div class="hero-copy reveal">
-        <p class="eyebrow">Une aventure au cœur de Paris</p>
-        <h1 id="homeTitle"><span>Mission</span> Paris</h1>
-        <p class="hero-subtitle">Scopri le tue prime parole in francese attraverso un viaggio pieno di luci, suoni e piccoli misteri.</p>
-        <button class="primary-button" type="button" data-go="name">
-          <span>Commencer</span><span class="button-arrow" aria-hidden="true">→</span>
+    <section class="screen home-screen active" id="screen-home" aria-labelledby="homeTitle">
+      <div class="hero-panel reveal">
+        <p class="eyebrow"><span></span> Une aventure au cœur de Paris</p>
+        <h1 id="homeTitle"><small>Mission</small>Paris</h1>
+        <p class="hero-kicker">Le secret des lumières</p>
+        <p class="hero-text">Le luci della Tour Eiffel stanno per spegnersi. Hai <strong>12 minuti</strong> per risolvere quattro enigmi e trovare il codice che salverà Parigi.</p>
+        <div class="mission-facts" aria-label="Caratteristiche della missione">
+          <span><b>4</b> enigmi</span>
+          <span><b>0</b> francese richiesto</span>
+          <span><b>1</b> passaporto finale</span>
+        </div>
+        <button class="primary-button large" type="button" id="beginButton">
+          <span>Entrer dans l’aventure</span><b aria-hidden="true">→</b>
         </button>
-        <p class="microcopy">Il primo clic attiva musica e schermo intero</p>
+        <p class="microcopy">Il primo tocco attiva musica e schermo intero</p>
       </div>
 
-      <div class="hero-scene reveal delay-1" aria-hidden="true">
-        <div class="moon"></div>
-        <div class="stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <svg class="eiffel" viewBox="0 0 280 520" role="img" aria-label="Tour Eiffel illuminata">
-          <defs>
-            <linearGradient id="towerGold" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#fff5c3"/><stop offset=".42" stop-color="#e8b75b"/><stop offset="1" stop-color="#996629"/>
-            </linearGradient>
-            <filter id="goldGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-          </defs>
-          <g fill="none" stroke="url(#towerGold)" stroke-linecap="round" filter="url(#goldGlow)">
-            <path stroke-width="8" d="M138 28C130 158 104 300 44 480M142 28c8 130 34 272 94 452"/>
-            <path stroke-width="6" d="M94 207h92M67 326h146M38 481h204"/>
-            <path stroke-width="3" d="M84 254h112M56 389h168M119 118h42M132 28h16"/>
-            <path stroke-width="3" d="M139 83l-27 124m28-124 28 124M103 208L69 326m108-118 34 118M81 326l-40 154m158-154 40 154"/>
-            <path stroke-width="3" d="M68 326c41-42 103-42 144 0M44 480c25-86 168-86 192 0"/>
-          </g>
-        </svg>
-        <div class="light-beam beam-one"></div><div class="light-beam beam-two"></div>
-        <div class="seine"></div>
+      <div class="elise-hero reveal delay-1">
+        <div class="speech-bubble"><b>Salut!</b><span>Je m’appelle Élise.</span></div>
+        <div class="sun-disc" aria-hidden="true"></div>
+        <img src="assets/elise-realistic.webp" alt="Élise, una ragazzina parigina di dieci anni">
+        <div class="elise-label"><span>LA TUA GUIDA</span><strong>Élise · 10 ans</strong></div>
+      </div>
+
+      <div class="hero-ticket" aria-hidden="true">
+        <span>OPEN DAY</span><strong>PARIS</strong><small>MISSION Nº 01</small>
       </div>
     </section>
 
     <section class="screen centered" id="screen-name" aria-labelledby="nameTitle" hidden>
-      <div class="glass-card name-card reveal">
-        <div class="chapter">Avant de partir</div>
-        <div class="elise-portrait small" aria-hidden="true">
-          <div class="portrait-glow"></div>
-          <img src="assets/elise.svg" alt="">
-        </div>
-        <p class="eyebrow">Faisons connaissance</p>
+      <div class="paper-card name-card reveal">
+        <div class="card-ribbon">Dossier de mission</div>
+        <div class="round-photo"><img src="assets/elise-realistic.webp" alt=""></div>
+        <p class="eyebrow centered-eyebrow"><span></span> Avant de partir <span></span></p>
         <h2 id="nameTitle">Comment tu t’appelles?</h2>
-        <p>Élise vuole preparare il tuo passaporto da esploratore.</p>
+        <p>Élise deve scrivere il tuo nome sul tesserino da esploratore.</p>
         <form id="nameForm" novalidate>
-          <label for="playerName">Scrivi il tuo nome</label>
+          <label for="playerName">Il tuo nome</label>
           <div class="input-row">
-            <input id="playerName" name="playerName" type="text" autocomplete="given-name" maxlength="18" placeholder="Il tuo nome…" required>
+            <input id="playerName" name="playerName" type="text" autocomplete="given-name" maxlength="18" placeholder="Scrivilo qui…" required>
             <button class="primary-button compact" type="submit" aria-label="Continua">→</button>
           </div>
           <p class="form-error" id="nameError" role="alert"></p>
@@ -93,167 +96,165 @@
 
     <section class="screen" id="screen-briefing" aria-labelledby="briefingTitle" hidden>
       <div class="briefing-layout">
-        <div class="elise-stage reveal">
-          <div class="elise-portrait">
-            <div class="portrait-glow"></div>
-            <img src="assets/elise.svg" alt="Élise, la guida parigina">
-          </div>
-          <span class="elise-tag">ÉLISE · TON GUIDE</span>
+        <div class="elise-briefing reveal">
+          <div class="photo-backdrop"></div>
+          <img src="assets/elise-realistic.webp" alt="Élise indica il percorso della missione">
+          <span class="photo-caption">ÉLISE · QUAI DE SEINE</span>
         </div>
-        <div class="dialogue-card reveal delay-1">
-          <p class="eyebrow">Bienvenue à Paris</p>
+        <div class="paper-card briefing-card reveal delay-1">
+          <p class="eyebrow"><span></span> Message urgent</p>
           <h2 id="briefingTitle">Bonjour, <span data-player>explorateur</span>!</h2>
-          <p class="dialogue-main">Je m’appelle Élise. Parigi ha preparato per te una prima missione: riempire la <strong>valise magique</strong>.</p>
-          <p>Prima scoprirai cinque parole. Potrai ascoltarle tutte le volte che vuoi. Poi partirà la sfida.</p>
-          <div class="mission-ticket">
-            <span class="ticket-number">01</span>
-            <span><small>PREMIÈRE MISSION</small><strong>La valise magique</strong></span>
-            <span class="ticket-stamp">PARIS</span>
+          <p class="lead">Qualcuno ha chiuso il comando delle luci della Tour Eiffel con quattro serrature.</p>
+          <p>Ogni luogo nasconde una cifra. Non serve conoscere il francese: prima Élise ti insegnerà le parole indispensabili, poi potrai usarle per risolvere gli enigmi.</p>
+          <div class="route-card">
+            <div><b>01</b><span>Les couleurs<small>Il ponte</small></span></div>
+            <i>→</i>
+            <div><b>02</b><span>La valise<small>Il café</small></span></div>
+            <i>→</i>
+            <div><b>03</b><span>Les salutations<small>La piazza</small></span></div>
+            <i>→</i>
+            <div><b>04</b><span>Les nombres<small>Il métro</small></span></div>
           </div>
-          <button class="primary-button" type="button" data-go="learn">
-            <span>Découvrir les mots</span><span class="button-arrow" aria-hidden="true">→</span>
-          </button>
+          <button class="primary-button" type="button" id="openTrainingButton"><span>Aprire il kit di Élise</span><b aria-hidden="true">→</b></button>
         </div>
       </div>
     </section>
 
-    <section class="screen" id="screen-learn" aria-labelledby="learnTitle" hidden>
+    <section class="screen training-screen" id="screen-training" aria-labelledby="trainingTitle" hidden>
       <div class="section-heading reveal">
         <div>
-          <p class="eyebrow">Étape 1 · Découvre</p>
-          <h2 id="learnTitle">Le parole della missione</h2>
-          <p>Tocca ogni carta e ascolta Élise. Quando le avrai scoperte tutte, la valigia si aprirà.</p>
+          <p class="eyebrow"><span></span> Kit de l’explorateur</p>
+          <h2 id="trainingTitle">Prima ascolta. Poi gioca.</h2>
+          <p>Tocca le carte per sentire la pronuncia. Le stesse parole compariranno negli enigmi.</p>
         </div>
-        <div class="learn-counter"><strong id="learnCount">0</strong><span>/ 5 scoperte</span></div>
+        <button class="listen-all" id="listenAllButton" type="button"><span aria-hidden="true">▶</span> Ascolta tutto</button>
       </div>
-      <div class="vocabulary-grid" id="vocabularyGrid"></div>
-      <div class="continue-bar" id="learnContinue" aria-live="polite">
-        <span id="learnHint">Scopri ancora 5 parole</span>
-        <button class="primary-button compact-wide" id="startMissionButton" type="button" disabled>
-          <span>Ouvrir la valise</span><span aria-hidden="true">→</span>
-        </button>
+
+      <div class="training-groups reveal delay-1" id="trainingGroups"></div>
+
+      <div class="training-ready reveal delay-2">
+        <div><span class="ready-dot"></span><strong>Kit pronto</strong><small>Puoi riascoltare ogni parola anche durante la missione.</small></div>
+        <button class="primary-button" id="startEscapeButton" type="button"><span>Avvia i 12 minuti</span><b aria-hidden="true">→</b></button>
       </div>
     </section>
 
-    <section class="screen" id="screen-mission" aria-labelledby="missionTitle" hidden>
-      <div class="mission-header reveal">
-        <div>
-          <p class="eyebrow">Étape 2 · Joue</p>
-          <h2 id="missionTitle">La valise magique</h2>
-        </div>
-        <div class="mission-progress" aria-label="Avanzamento missione">
-          <span id="roundLabel">Objet 1 sur 5</span>
-          <div class="progress-track"><span id="missionProgress"></span></div>
-        </div>
-      </div>
-
-      <div class="game-layout">
-        <div class="prompt-panel reveal">
-          <div class="elise-mini"><img src="assets/elise.svg" alt=""><span>Élise dit…</span></div>
-          <p>Metti nella valigia:</p>
-          <div class="spoken-prompt">
-            <strong id="targetPhrase">le chapeau rouge</strong>
-            <button class="listen-button" id="repeatPrompt" type="button" aria-label="Ascolta di nuovo">
-              <span aria-hidden="true">▶</span><span>Écouter</span>
-            </button>
+    <section class="screen room-screen" id="screen-room" aria-labelledby="roomTitle" hidden>
+      <div class="room-shell">
+        <aside class="room-story reveal">
+          <div class="location-chip"><span aria-hidden="true">●</span><strong id="roomLocation">Paris</strong></div>
+          <p class="eyebrow"><span></span> <b id="roomStep">Étape 1 sur 4</b></p>
+          <h2 id="roomTitle">Le drapeau secret</h2>
+          <p id="roomStory">Il primo indizio è nascosto sul ponte.</p>
+          <div class="elise-tip">
+            <div class="tip-photo"><img src="assets/elise-realistic.webp" alt="Élise"></div>
+            <div><b>Élise dit…</b><p id="eliseTip">Osserva bene l’ordine dei colori.</p></div>
+            <button id="speakTipButton" type="button" aria-label="Ascolta Élise">▶</button>
           </div>
-          <p class="game-help">Trascina la carta nella valigia oppure toccala.</p>
-          <div class="feedback" id="feedback" aria-live="assertive"></div>
+          <button class="hint-button" id="hintButton" type="button"><span aria-hidden="true">💡</span> Chiedi un indizio <small>−20 punti</small></button>
+          <p class="hint-text" id="hintText" aria-live="polite"></p>
+        </aside>
+
+        <section class="puzzle-card reveal delay-1" aria-label="Enigma corrente">
+          <div class="puzzle-topline">
+            <span id="puzzleLabel">SERRATURA 01</span>
+            <div class="key-digits" id="keyDigits" aria-label="Cifre trovate">
+              <b>?</b><b>?</b><b>?</b><b>?</b>
+            </div>
+          </div>
+          <div id="puzzleContent"></div>
+          <div class="puzzle-feedback" id="puzzleFeedback" role="status" aria-live="assertive"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="screen centered code-screen" id="screen-code" aria-labelledby="codeTitle" hidden>
+      <div class="code-layout">
+        <div class="paper-card final-clue reveal">
+          <p class="eyebrow"><span></span> Dernière serrure</p>
+          <h2 id="codeTitle">Il codice delle luci</h2>
+          <p>Hai trovato tutte le chiavi. Inseriscile nell’ordine del percorso per riaccendere la Tour Eiffel.</p>
+          <div class="found-route" id="foundRoute"></div>
+          <div class="elise-note"><img src="assets/elise-realistic.webp" alt=""><span><b>Courage, <span data-player>explorateur</span>!</b> Ci siamo quasi.</span></div>
         </div>
 
-        <div class="objects-panel reveal delay-1">
-          <div class="objects-grid" id="objectsGrid" aria-label="Oggetti disponibili"></div>
-          <button class="suitcase" id="suitcase" type="button" aria-label="Valigia magica, trascina qui la risposta">
-            <span class="suitcase-handle"></span>
-            <span class="suitcase-body">
-              <span class="suitcase-stripe"></span>
-              <span class="suitcase-label">PARIS</span>
-              <span class="suitcase-lock left"></span><span class="suitcase-lock right"></span>
-            </span>
-            <span class="drop-label">Dépose ici</span>
-          </button>
+        <div class="control-box reveal delay-1">
+          <div class="control-lights"><i></i><i></i><i></i></div>
+          <span class="control-kicker">TOUR EIFFEL · ÉCLAIRAGE</span>
+          <div class="code-display" id="codeDisplay" aria-label="Codice inserito"><b>–</b><b>–</b><b>–</b><b>–</b></div>
+          <div class="keypad" id="keypad" aria-label="Tastierino numerico"></div>
+          <button class="clear-code" id="clearCodeButton" type="button">Cancellare</button>
+          <p class="code-message" id="codeMessage" role="status"></p>
         </div>
       </div>
     </section>
 
-    <section class="screen centered" id="screen-result" aria-labelledby="resultTitle" hidden>
+    <section class="screen result-screen" id="screen-result" aria-labelledby="resultTitle" hidden>
       <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+      <div class="success-glow" aria-hidden="true"></div>
       <div class="result-layout">
         <div class="result-copy reveal">
-          <p class="eyebrow">Mission accomplie</p>
-          <h2 id="resultTitle">Bravo, <span data-player>explorateur</span>!</h2>
-          <p>Hai riconosciuto le tue prime parole francesi e conquistato il primo timbro.</p>
-          <div class="final-score"><span>Ton score</span><strong id="finalScore">0</strong><small>points</small></div>
-          <div class="result-actions">
-            <button class="primary-button" type="button" id="replayButton"><span>Rejouer</span><span aria-hidden="true">↻</span></button>
-            <button class="secondary-button" type="button" id="printButton">Stampa il passaporto</button>
-            <button class="secondary-button" type="button" id="downloadPassportLocal">Scarica PNG</button>
+          <p class="eyebrow light"><span></span> Mission accomplie</p>
+          <h2 id="resultTitle">Paris brille grâce à toi!</h2>
+          <p>Bravo, <strong data-player>explorateur</strong>. Hai risolto le quattro serrature e conquistato il passaporto di Mission Paris.</p>
+          <div class="result-stats">
+            <div><span>Score</span><strong id="finalScore">0</strong><small>points</small></div>
+            <div><span>Tempo</span><strong id="finalTime">0:00</strong><small>utilizzato</small></div>
+            <div><span>Code</span><strong>3524</strong><small>lumières</small></div>
           </div>
-          <div class="qr-passport-card">
-            <div class="qr-passport-copy">
-              <span class="qr-kicker">PASSEPORT MOBILE</span>
-              <strong>Portalo sul telefono</strong>
-              <p>Inquadra il QR: si aprirà direttamente il tuo passaporto personale, pronto da scaricare.</p>
-              <a id="passportDirectLink" href="#" target="_blank" rel="noopener">Apri il passaporto digitale</a>
-            </div>
+          <div class="result-actions">
+            <button class="primary-button" id="downloadPassportLocal" type="button"><span>Scarica il passaporto</span><b aria-hidden="true">↓</b></button>
+            <button class="outline-button" id="replayButton" type="button">Rejouer ↻</button>
+          </div>
+          <div class="qr-card">
             <canvas id="passportQr" aria-label="QR code del passaporto personale"></canvas>
+            <div><span>PASSEPORT MOBILE</span><strong>Portalo sul telefono</strong><p>Inquadra il QR e scarica il tuo passaporto personale.</p><a id="passportDirectLink" href="#" target="_blank" rel="noopener">Apri il passaporto digitale</a></div>
           </div>
         </div>
 
         <article class="passport reveal delay-1" aria-label="Passaporto di Mission Paris">
-          <div class="passport-cover">
-            <span class="passport-kicker">PASSEPORT</span>
-            <svg viewBox="0 0 80 110" aria-hidden="true"><path d="M40 5L25 84M40 5l15 79M30 54h20M22 84h36M29 54l-9 30m31-30 9 30M19 84c8-17 34-17 42 0"/><circle cx="40" cy="99" r="3"/></svg>
-            <strong>MISSION PARIS</strong>
-            <small>RÉPUBLIQUE DES EXPLORATEURS</small>
-          </div>
-          <div class="passport-page">
-            <div class="passport-photo"><img src="assets/elise.svg" alt=""><span>GUIDÉ PAR ÉLISE</span></div>
+          <div class="passport-band"><span>RÉPUBLIQUE DES EXPLORATEURS</span><b>FR</b></div>
+          <div class="passport-title"><span>PASSEPORT</span><strong>MISSION PARIS</strong><small>Le secret des lumières</small></div>
+          <div class="passport-body">
+            <div class="passport-photo"><img src="assets/elise-realistic.webp" alt=""><span>GUIDÉ PAR ÉLISE</span></div>
             <div class="passport-data">
               <span>PRÉNOM</span><strong data-player>Explorateur</strong>
-              <span>TITRE</span><strong>Petit explorateur de Paris</strong>
-              <span>MISSION</span><strong>La valise magique</strong>
+              <span>TITRE</span><strong>Détective de Paris</strong>
+              <span>MISSIONS</span><strong>4 / 4 accomplies</strong>
               <span>POINTS</span><strong id="passportScore">0</strong>
             </div>
-            <div class="passport-stamp"><span>MISSION</span><strong>01</strong><span>ACCOMPLIE</span><small>PARIS</small></div>
-            <div class="passport-code" id="passportMachineCode">MP&lt;&lt;PARIS&lt;&lt;PREMIERE&lt;AVENTURE</div>
+            <div class="passport-stamp"><span>MISSION</span><b>01</b><span>ACCOMPLIE</span><small>PARIS</small></div>
           </div>
+          <div class="passport-code" id="passportMachineCode">MP&lt;&lt;PARIS&lt;&lt;SECRET&lt;DES&lt;LUMIERES</div>
         </article>
       </div>
     </section>
 
-    <section class="screen centered" id="screen-passport" aria-labelledby="mobilePassportTitle" hidden>
+    <section class="screen centered mobile-passport-screen" id="screen-passport" aria-labelledby="mobilePassportTitle" hidden>
       <div class="mobile-passport-shell reveal">
         <div class="mobile-passport-heading">
-          <p class="eyebrow">Mission accomplie</p>
+          <p class="eyebrow centered-eyebrow"><span></span> Mission accomplie <span></span></p>
           <h2 id="mobilePassportTitle">Ton passeport est prêt</h2>
-          <p>Hai completato la prima missione di Mission Paris. Ora puoi conservare il tuo passaporto sul telefono.</p>
+          <p>Hai completato l’escape room di Mission Paris. Salva il passaporto sul telefono.</p>
         </div>
-
         <article class="passport passport-mobile" aria-label="Passaporto digitale di Mission Paris">
-          <div class="passport-cover">
-            <span class="passport-kicker">PASSEPORT</span>
-            <svg viewBox="0 0 80 110" aria-hidden="true"><path d="M40 5L25 84M40 5l15 79M30 54h20M22 84h36M29 54l-9 30m31-30 9 30M19 84c8-17 34-17 42 0"/><circle cx="40" cy="99" r="3"/></svg>
-            <strong>MISSION PARIS</strong>
-            <small>RÉPUBLIQUE DES EXPLORATEURS</small>
-          </div>
-          <div class="passport-page">
-            <div class="passport-photo"><img src="assets/elise.svg" alt=""><span>GUIDÉ PAR ÉLISE</span></div>
+          <div class="passport-band"><span>RÉPUBLIQUE DES EXPLORATEURS</span><b>FR</b></div>
+          <div class="passport-title"><span>PASSEPORT</span><strong>MISSION PARIS</strong><small>Le secret des lumières</small></div>
+          <div class="passport-body">
+            <div class="passport-photo"><img src="assets/elise-realistic.webp" alt=""><span>GUIDÉ PAR ÉLISE</span></div>
             <div class="passport-data">
               <span>PRÉNOM</span><strong data-player>Explorateur</strong>
-              <span>TITRE</span><strong>Petit explorateur de Paris</strong>
-              <span>MISSION</span><strong>La valise magique</strong>
+              <span>TITRE</span><strong>Détective de Paris</strong>
+              <span>MISSIONS</span><strong>4 / 4 accomplies</strong>
               <span>POINTS</span><strong id="mobilePassportScore">0</strong>
               <span>DATE</span><strong id="mobilePassportDate">—</strong>
             </div>
-            <div class="passport-stamp"><span>MISSION</span><strong>01</strong><span>ACCOMPLIE</span><small>PARIS</small></div>
-            <div class="passport-code" id="mobilePassportCode">MP&lt;&lt;PARIS&lt;&lt;PREMIERE&lt;AVENTURE</div>
+            <div class="passport-stamp"><span>MISSION</span><b>01</b><span>ACCOMPLIE</span><small>PARIS</small></div>
           </div>
+          <div class="passport-code" id="mobilePassportCode">MP&lt;&lt;PARIS&lt;&lt;SECRET&lt;DES&lt;LUMIERES</div>
         </article>
-
         <div class="mobile-passport-actions">
-          <button class="primary-button" type="button" id="downloadPhonePassport"><span>Scarica il passaporto</span><span aria-hidden="true">↓</span></button>
-          <button class="secondary-button" type="button" id="enterMissionButton">Gioca a Mission Paris</button>
+          <button class="primary-button" id="downloadPhonePassport" type="button"><span>Scarica il passaporto</span><b aria-hidden="true">↓</b></button>
+          <button class="outline-button dark" id="enterMissionButton" type="button">Gioca a Mission Paris</button>
         </div>
         <p class="download-note" id="downloadNote">Il file sarà salvato come immagine PNG.</p>
       </div>
@@ -261,7 +262,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="qr.js?v=3"></script>
-  <script src="app.js?v=4"></script>
+  <script src="qr.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
