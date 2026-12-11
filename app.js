@@ -523,19 +523,37 @@ function makePassportImage(data) {
 function downloadPassport(data = state.passport) {
   if (!data) return;
   const canvas = makePassportImage(data);
-  const link = document.createElement("a");
   const safeName = data.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "explorateur";
-  link.download = `Passaporto-Mission-Paris-${safeName}.png`;
-  link.href = canvas.toDataURL("image/png");
-  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) link.target = "_blank";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  const message = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    ? "L’immagine è aperta: tienila premuta per salvarla sul telefono."
-    : "Passaporto PNG scaricato.";
-  showToast(message);
-  document.getElementById("downloadNote").textContent = message;
+  const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  function startDownload(href, revoke = null) {
+    const link = document.createElement("a");
+    link.download = `Passaporto-Mission-Paris-${safeName}.png`;
+    link.href = href;
+    if (isAppleMobile) link.target = "_blank";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    if (revoke) setTimeout(revoke, 60000);
+    const message = isAppleMobile
+      ? "L’immagine è aperta: tienila premuta per salvarla sul telefono."
+      : "Passaporto PNG scaricato.";
+    showToast(message);
+    document.getElementById("downloadNote").textContent = message;
+  }
+
+  if (canvas.toBlob) {
+    canvas.toBlob(blob => {
+      if (!blob) {
+        startDownload(canvas.toDataURL("image/png"));
+        return;
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      startDownload(objectUrl, () => URL.revokeObjectURL(objectUrl));
+    }, "image/png");
+  } else {
+    startDownload(canvas.toDataURL("image/png"));
+  }
 }
 
 function renderVocabulary() {
@@ -821,5 +839,5 @@ updateFullscreenButton();
 openPassportFromUrl();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=3", { updateViaCache: "none" }).catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=4", { updateViaCache: "none" }).catch(() => {}));
 }
